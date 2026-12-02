@@ -26,3 +26,7 @@ wwwroot/uploads/*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+
+# Cá nhân
+taido/

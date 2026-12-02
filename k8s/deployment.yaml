@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seller-platform-deployment
+  labels:
+    app: seller-platform
+spec:
+  replicas: 3
+  # Cấu hình Zero Downtime khi cập nhật phiên bản mới:
+  # maxUnavailable: 0 đảm bảo không bao giờ tắt Pod cũ trước khi Pod mới sẵn sàng phục vụ
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: seller-platform
+  template:
+    metadata:
+      labels:
+        app: seller-platform
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: seller-web
+          image: sellerplatform:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: ConnectionStrings__DefaultConnection
+              value: "Server=sqlserver-service;Database=CloneEbayDB;User Id=sa;Password=StrongPass@123;TrustServerCertificate=True;"
+          # Chỉ đưa lưu lượng vào Pod khi /health đã trả về HTTP 200 OK
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          # Tự động khởi động lại Pod nếu ứng dụng bị treo
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          # Đợi các request đang xử lý dở hoàn tất trước khi dừng Pod cũ
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+

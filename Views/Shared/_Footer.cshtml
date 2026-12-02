@@ -1,0 +1,77 @@
+<footer class="sh-footer">
+    <div class="sh-container">
+        <!-- Khối thương hiệu & mô tả nền tảng -->
+        <div class="sh-footer-brand-block">
+            <a class="sh-brand sh-brand--dark" asp-controller="Dashboard" asp-action="Index" aria-label="SellerHub Seller Center">
+                <span class="sh-brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                        <path d="M3 6h18" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                </span>
+                <span class="sh-brand-text">
+                    <span class="sh-brand-title">SellerHub</span>
+                    <span class="sh-brand-subtitle">SELLER CENTER</span>
+                </span>
+            </a>
+
+            <p class="sh-footer-desc">
+                Nền tảng quản lý bán hàng thông minh. Đồng hành cùng bạn trên hành trình phát triển kinh doanh online.
+            </p>
+        </div>
+
+        <hr class="sh-footer-divider" />
+
+        <!-- Khối liên kết điều hướng nhanh -->
+        <div class="sh-footer-links-grid">
+            <div class="sh-footer-col">
+                <h4 class="sh-footer-heading">Quản lý bán hàng</h4>
+                <ul class="sh-footer-list">
+                    <li><a asp-controller="Dashboard" asp-action="Index">Tổng quan</a></li>
+                    <li><a asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                    <li><a asp-controller="Order" asp-action="Index">Đơn hàng</a></li>
+                    <li><a asp-controller="Coupon" asp-action="Index">Voucher</a></li>
+                </ul>
+            </div>
+
+            <div class="sh-footer-col">
+                <h4 class="sh-footer-heading">Hỗ trợ người bán</h4>
+                <ul class="sh-footer-list">
+                    <li><a asp-controller="Dispute" asp-action="Index">Trung tâm trợ giúp</a></li>
+                    <li><a asp-controller="Store" asp-action="Index">Chính sách bán hàng</a></li>
+                    <li><a href="mailto:support@sellerhub.vn">Liên hệ hỗ trợ</a></li>
+                    <li><a asp-controller="Review" asp-action="Index">Câu hỏi thường gặp</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <hr class="sh-footer-divider" />
+
+        <!-- Khối bản quyền & mạng xã hội -->
+        <div class="sh-footer-bottom">
+            <p class="sh-copyright">&copy; @DateTime.Now.Year SellerHub. All rights reserved.</p>
+
+            <div class="sh-social-list" aria-label="Kênh truyền thông SellerHub">
+                <a class="sh-social-btn" href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                    </svg>
+                </a>
+                <a class="sh-social-btn" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                </a>
+                <a class="sh-social-btn" href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                        <path d="m10 15 5-3-5-3z" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>

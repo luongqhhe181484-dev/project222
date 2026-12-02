@@ -1,0 +1,28 @@
+# Build results & Visual Studio
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+publish/
+
+# Cấu hình nhạy cảm trên máy cá nhân
+.env
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Thư mục ghi log lỗi runtime, khóa phiên & ảnh upload thử nghiệm local
+logs/
+keys/
+*.log
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+# Hệ điều hành & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

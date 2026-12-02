@@ -1,0 +1,53 @@
+services:
+  seller-web-1:
+    build: .
+    container_name: seller-web-1
+    hostname: seller-node-1
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=host.docker.internal;Database=CloneEbayDB;User Id=sa;Password=StrongPass@123;TrustServerCertificate=True;
+    volumes:
+      - shared-uploads:/app/wwwroot/uploads
+      - shared-logs:/app/logs
+      - shared-keys:/app/keys
+
+  seller-web-2:
+    build: .
+    container_name: seller-web-2
+    hostname: seller-node-2
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=host.docker.internal;Database=CloneEbayDB;User Id=sa;Password=StrongPass@123;TrustServerCertificate=True;
+    volumes:
+      - shared-uploads:/app/wwwroot/uploads
+      - shared-logs:/app/logs
+      - shared-keys:/app/keys
+
+  seller-web-3:
+    build: .
+    container_name: seller-web-3
+    hostname: seller-node-3
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=host.docker.internal;Database=CloneEbayDB;User Id=sa;Password=StrongPass@123;TrustServerCertificate=True;
+    volumes:
+      - shared-uploads:/app/wwwroot/uploads
+      - shared-logs:/app/logs
+      - shared-keys:/app/keys
+
+  nginx-lb:
+    image: nginx:alpine
+    container_name: seller-nginx-lb
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - seller-web-1
+      - seller-web-2
+      - seller-web-3
+
+volumes:
+  shared-uploads:
+  shared-logs:
+  shared-keys:

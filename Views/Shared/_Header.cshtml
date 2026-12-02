@@ -1,0 +1,227 @@
+@using System.Security.Claims
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var displayName = isAuthenticated && !string.IsNullOrWhiteSpace(User.Identity?.Name)
+        ? User.Identity!.Name
+        : "Tài khoản Shop";
+
+    var rawRole = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+    var roleDisplay = rawRole switch
+    {
+        "VerifiedSeller" => "Quản trị Shop",
+        "Seller" => "Người bán",
+        "Admin" => "Quản trị viên",
+        "Buyer" => "Chưa kích hoạt Shop",
+        _ => isAuthenticated ? "Quản trị Shop" : "Đăng nhập ngay"
+    };
+    var avatarUrl = User.FindFirstValue("AvatarUrl");
+
+    string NavClass(string controllerName) =>
+        string.Equals(currentController, controllerName, StringComparison.OrdinalIgnoreCase)
+            ? "sh-nav-link is-active"
+            : "sh-nav-link";
+}
+
+<header class="sh-header">
+    <!-- Tầng trên: Thương hiệu & Khu vực tiện ích người bán -->
+    <div class="sh-header-top">
+        <div class="sh-container sh-header-top-inner">
+            <a class="sh-brand" asp-controller="Dashboard" asp-action="Index" aria-label="SellerHub Seller Center">
+                <span class="sh-brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                        <path d="M3 6h18" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                </span>
+                <span class="sh-brand-text">
+                    <span class="sh-brand-title">SellerHub</span>
+                    <span class="sh-brand-subtitle">SELLER CENTER</span>
+                </span>
+            </a>
+
+            <div class="sh-header-actions">
+                <!-- Nút thông báo -->
+                <div class="sh-dropdown" data-dropdown>
+                    <button type="button"
+                            class="sh-icon-btn sh-icon-btn--notify"
+                            data-dropdown-trigger
+                            aria-expanded="false"
+                            aria-label="Thông báo hệ thống">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                        </svg>
+                    </button>
+                    <div class="sh-dropdown-menu sh-dropdown-menu--notify" data-dropdown-menu role="menu">
+                        <div class="sh-dropdown-header">Thông báo mới</div>
+                        <div class="sh-dropdown-empty">Chưa có thông báo mới từ hệ thống.</div>
+                    </div>
+                </div>
+
+                <!-- Nút trung tâm trợ giúp -->
+                <a class="sh-icon-btn sh-icon-btn--help"
+                   asp-controller="Dispute"
+                   asp-action="Index"
+                   title="Trung tâm trợ giúp người bán"
+                   aria-label="Trung tâm trợ giúp">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                        <path d="M12 17h.01" />
+                    </svg>
+                </a>
+
+                <!-- Khu vực tài khoản Seller -->
+                @if (isAuthenticated)
+                {
+                    <div class="sh-dropdown" data-dropdown>
+                        <button type="button"
+                                class="sh-user-pill"
+                                data-dropdown-trigger
+                                aria-expanded="false">
+                            <span class="sh-user-avatar">
+                                @if (!string.IsNullOrWhiteSpace(avatarUrl))
+                                {
+                                    <img src="@avatarUrl" alt="@displayName" />
+                                }
+                                else
+                                {
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                }
+                            </span>
+                            <span class="sh-user-meta">
+                                <span class="sh-user-name">@displayName</span>
+                                <span class="sh-user-role">@roleDisplay</span>
+                            </span>
+                            <svg class="sh-user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </button>
+
+                        <div class="sh-dropdown-menu" data-dropdown-menu role="menu">
+                            <a class="sh-dropdown-item" asp-controller="Store" asp-action="Index" role="menuitem">
+                                Hồ sơ Gian hàng
+                            </a>
+                            <a class="sh-dropdown-item" asp-controller="Dashboard" asp-action="Index" role="menuitem">
+                                Báo cáo hoạt động
+                            </a>
+                            <div class="sh-dropdown-divider"></div>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="sh-logout-form">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="sh-dropdown-item sh-dropdown-item--danger" role="menuitem">
+                                    Đăng xuất
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <a class="sh-user-pill" asp-controller="Account" asp-action="Login">
+                        <span class="sh-user-avatar" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                        </span>
+                        <span class="sh-user-meta">
+                            <span class="sh-user-name">Đăng nhập</span>
+                            <span class="sh-user-role">Kênh Người Bán</span>
+                        </span>
+                        <svg class="sh-user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m9 18 6-6-6-6" />
+                        </svg>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Tầng dưới: Thanh điều hướng phân hệ nghiệp vụ Seller -->
+    <div class="sh-header-nav">
+        <div class="sh-container">
+            <nav class="sh-nav-list" aria-label="Điều hướng Kênh Người Bán">
+                <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="7" height="7" x="3" y="3" rx="1.5" />
+                        <rect width="7" height="7" x="14" y="3" rx="1.5" />
+                        <rect width="7" height="7" x="14" y="14" rx="1.5" />
+                        <rect width="7" height="7" x="3" y="14" rx="1.5" />
+                    </svg>
+                    <span>Tổng quan</span>
+                </a>
+
+                <a class="@NavClass("Store")" asp-controller="Store" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
+                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                        <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
+                        <path d="M2 7h20" />
+                        <path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7" />
+                    </svg>
+                    <span>Hồ sơ Shop</span>
+                </a>
+
+                <a class="@NavClass("Product")" asp-controller="Product" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+                        <path d="M12 22V12" />
+                        <path d="m3.3 7 8.7 5 8.7-5" />
+                        <path d="m7.5 4.27 9 5.15" />
+                    </svg>
+                    <span>Sản phẩm</span>
+                </a>
+
+                <a class="@NavClass("Inventory")" asp-controller="Inventory" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z" />
+                        <path d="M6 18h12" />
+                        <path d="M6 14h12" />
+                        <rect width="12" height="12" x="6" y="10" />
+                    </svg>
+                    <span>Tồn kho</span>
+                </a>
+
+                <a class="@NavClass("Coupon")" asp-controller="Coupon" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                        <path d="m9 15 6-6" />
+                        <path d="M9.5 9.5h.01" />
+                        <path d="M14.5 14.5h.01" />
+                    </svg>
+                    <span>Voucher</span>
+                </a>
+
+                <a class="@NavClass("Order")" asp-controller="Order" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="21" r="1" />
+                        <circle cx="19" cy="21" r="1" />
+                        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                    </svg>
+                    <span>Đơn hàng</span>
+                </a>
+
+                <a class="@NavClass("Review")" asp-controller="Review" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                    <span>Đánh giá</span>
+                </a>
+
+                <a class="@NavClass("Dispute")" asp-controller="Dispute" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                        <path d="M12 8v4" />
+                        <path d="M12 16h.01" />
+                    </svg>
+                    <span>Khiếu nại</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+</header>

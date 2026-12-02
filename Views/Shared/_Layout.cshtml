@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - SellerHub Seller Center" : "SellerHub - Seller Center")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="sh-app">
+    <partial name="_Header" />
+
+    <main class="sh-main">
+        <div class="sh-container">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success" role="status" data-auto-dismiss>
+                    <span>@TempData["Success"]</span>
+                    <button type="button" class="alert-close" data-alert-close aria-label="Đóng">&times;</button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <span>@TempData["Error"]</span>
+                    <button type="button" class="alert-close" data-alert-close aria-label="Đóng">&times;</button>
+                </div>
+            }
+
+            @RenderBody()
+        </div>
+    </main>
+
+    <partial name="_Footer" />
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

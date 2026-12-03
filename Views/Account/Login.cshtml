@@ -1,0 +1,59 @@
+@model SellerPlatform.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+}
+
+<h1 class="auth-heading">Chào mừng trở lại</h1>
+<p class="auth-subtext">Đăng nhập để quản lý gian hàng của bạn</p>
+
+@{
+    var modelErrors = ViewData.ModelState[string.Empty]?.Errors;
+    if (modelErrors != null && modelErrors.Count > 0)
+    {
+        <div class="model-error">@modelErrors[0].ErrorMessage</div>
+    }
+}
+
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" id="loginForm" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div class="form-group">
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" class="form-control @(ViewData.ModelState["Email"]?.Errors.Count > 0 ? "input-error" : "")"
+               type="email" placeholder="seller@example.com" autocomplete="email" />
+        <span asp-validation-for="Email" class="field-error"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Password">Mật khẩu</label>
+        <input asp-for="Password" class="form-control @(ViewData.ModelState["Password"]?.Errors.Count > 0 ? "input-error" : "")"
+               type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="field-error"></span>
+    </div>
+
+    <div class="form-check">
+        <input asp-for="RememberMe" type="checkbox" id="rememberMe" />
+        <label for="rememberMe">Ghi nhớ đăng nhập trong 30 ngày</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-auth" id="loginBtn">
+        Đăng nhập
+    </button>
+</form>
+
+<p class="auth-footer-link">
+    Chưa có tài khoản?
+    <a asp-controller="Account" asp-action="Register">Đăng ký Seller ngay</a>
+</p>
+
+@section Scripts {
+<script>
+document.getElementById('loginForm').addEventListener('submit', function () {
+    var btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:14px;height:14px;border-width:2px;vertical-align:middle;margin-right:6px;display:inline-block;border-style:solid;border-color:#fff transparent #fff #fff;border-radius:50%;animation:spin .7s linear infinite"></span>Đang xử lý...';
+});
+</script>
+<style>@@keyframes spin{to{transform:rotate(360deg)}}</style>
+}

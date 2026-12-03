@@ -126,7 +126,9 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
-// 7. Nơi các thành viên đăng ký thêm Services nghiệp vụ (ví dụ: builder.Services.AddScoped<ProductService>();)
+// 7. Services nghiệp vụ
+builder.Services.AddScoped<SellerPlatform.Services.IAccountService, SellerPlatform.Services.AccountService>();
+builder.Services.AddScoped<SellerPlatform.Services.IProductService, SellerPlatform.Services.ProductService>();
 
 var app = builder.Build();
 

@@ -95,6 +95,11 @@
         </div>
     </div>
 
+    @if ((bool)(ViewData["RecaptchaEnabled"] ?? false))
+    {
+        <input type="hidden" id="recaptcha-token" name="recaptcha-token" />
+    }
+
     <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:4px">
         <a asp-action="Index" class="btn btn-outline">Hủy</a>
         <button type="submit" class="btn btn-primary" id="submitBtn">
@@ -127,12 +132,32 @@ document.getElementById('isAuction').addEventListener('change', function() {
     document.getElementById('auctionSection').style.display = this.checked ? 'block' : 'none';
 });
 
-// Submit spinner
-document.getElementById('createForm').addEventListener('submit', function() {
+// Submit spinner + reCaptcha
+var recaptchaEnabled = @((bool)(ViewData["RecaptchaEnabled"] ?? false) ? "true" : "false");
+var recaptchaSiteKey = '@(ViewData["RecaptchaSiteKey"] ?? "")';
+
+document.getElementById('createForm').addEventListener('submit', function(e) {
     var btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid;border-color:#fff transparent #fff #fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px"></span>Đang xử lý...';
+
+    if (recaptchaEnabled && recaptchaSiteKey) {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid;border-color:#fff transparent #fff #fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px"></span>Đang xử lý...';
+        grecaptcha.ready(function() {
+            grecaptcha.execute(recaptchaSiteKey, { action: 'create_product' }).then(function(token) {
+                document.getElementById('recaptcha-token').value = token;
+                document.getElementById('createForm').submit();
+            });
+        });
+    } else {
+        btn.disabled = true;
+        btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid;border-color:#fff transparent #fff #fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px"></span>Đang xử lý...';
+    }
 });
 </script>
+@if ((bool)(ViewData["RecaptchaEnabled"] ?? false))
+{
+    <script src="https://www.google.com/recaptcha/api.js?render=@ViewData["RecaptchaSiteKey"]"></script>
+}
 <style>@@keyframes spin{to{transform:rotate(360deg)}}</style>
 }

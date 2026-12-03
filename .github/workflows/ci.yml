@@ -1,0 +1,61 @@
+name: CI - Kiểm tra Code trước khi Merge vào main
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches-ignore: [ main ]
+
+jobs:
+  build-and-test:
+    name: Build .NET 9 & Kiểm tra chất lượng
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Tải mã nguồn (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 2. Cài đặt .NET 9.0 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: 3. Khôi phục thư viện NuGet (Restore)
+        run: dotnet restore SellerPlatform.sln
+
+      - name: 4. Biên dịch Release toàn bộ dự án & Razor Views
+        run: dotnet build SellerPlatform.sln --no-restore --configuration Release
+
+      - name: 5. Chạy Unit Test (tự động chạy nếu có project *Tests.csproj)
+        shell: bash
+        run: |
+          TEST_PROJECTS=$(find . -name "*Tests.csproj" -o -name "*Test.csproj")
+          if [ -n "$TEST_PROJECTS" ]; then
+            echo "Tìm thấy project test, đang chạy dotnet test..."
+            dotnet test SellerPlatform.sln --no-build --configuration Release --verbosity normal
+          else
+            echo "Chưa có project Test riêng trong repo — bỏ qua bước chạy Test."
+          fi
+
+      - name: 6. Kiểm tra lỗ hổng bảo mật thư viện NuGet
+        run: dotnet list SellerPlatform.csproj package --vulnerable --include-transitive
+
+  docker-and-infra-check:
+    name: Kiểm tra Dockerfile & Hạ tầng
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+      - name: 1. Tải mã nguồn (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 2. Kiểm tra cú pháp docker-compose.yml
+        run: docker compose -f docker-compose.yml config -q
+
+      - name: 3. Build thử Docker Image (.NET 9)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: sellerplatform:ci-check

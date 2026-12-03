@@ -16,6 +16,8 @@ appsettings.*.Local.json
 
 # Thư mục ghi log lỗi runtime, khóa phiên & ảnh upload thử nghiệm local
 logs/
+!.claude/logs/
+!.claude/logs/**
 keys/
 *.log
 wwwroot/uploads/*
@@ -26,3 +28,7 @@ wwwroot/uploads/*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+
+# Cá nhân
+taido/

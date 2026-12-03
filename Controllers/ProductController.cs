@@ -7,26 +7,22 @@ using SellerPlatform.ViewModels;
 
 namespace SellerPlatform.Controllers;
 
-[Authorize(Roles = "Seller,VerifiedSeller")]
+[Authorize]
 public class ProductController : Controller
 {
     private readonly IProductService _productService;
-    private readonly IRecaptchaService _recaptcha;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<ProductController> _logger;
     private const int PageSize = 20;
 
-    public ProductController(IProductService productService, IRecaptchaService recaptcha,
-        IWebHostEnvironment env, ILogger<ProductController> logger)
+    public ProductController(IProductService productService, IWebHostEnvironment env, ILogger<ProductController> logger)
     {
         _productService = productService;
-        _recaptcha = recaptcha;
         _env = env;
         _logger = logger;
     }
 
     private int SellerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
-    private bool IsVerified => User.IsInRole("VerifiedSeller");
 
     // GET /Product
     public async Task<IActionResult> Index(string? search, int page = 1)
@@ -40,59 +36,28 @@ public class ProductController : Controller
         return View(products);
     }
 
-    // GET /Product/Create  — chỉ VerifiedSeller
-    [Authorize(Roles = "VerifiedSeller")]
+    // GET /Product/Create
     [EnableRateLimiting("create-product")]
     public async Task<IActionResult> Create()
     {
         await PopulateCategoriesAsync();
-        ViewData["RecaptchaSiteKey"] = _recaptcha.SiteKey;
-        ViewData["RecaptchaEnabled"] = _recaptcha.IsEnabled;
         return View(new ProductViewModel());
     }
 
-    // POST /Product/Create  — chỉ VerifiedSeller
-    [Authorize(Roles = "VerifiedSeller")]
+    // POST /Product/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("create-product")]
     public async Task<IActionResult> Create(ProductViewModel vm)
     {
-        // Xác minh reCaptcha (bỏ qua nếu tính năng tắt)
-        var recaptchaToken = Request.Form["recaptcha-token"].ToString();
-        if (!await _recaptcha.VerifyAsync(recaptchaToken))
-        {
-            _logger.LogWarning("Seller {SellerId} không qua reCaptcha khi đăng sản phẩm", SellerId);
-            ModelState.AddModelError("", "Xác minh reCaptcha thất bại. Vui lòng thử lại.");
-            await PopulateCategoriesAsync();
-            ViewData["RecaptchaSiteKey"] = _recaptcha.SiteKey;
-            ViewData["RecaptchaEnabled"] = _recaptcha.IsEnabled;
-            return View(vm);
-        }
-
         if (!ModelState.IsValid)
         {
             await PopulateCategoriesAsync();
-            ViewData["RecaptchaSiteKey"] = _recaptcha.SiteKey;
-            ViewData["RecaptchaEnabled"] = _recaptcha.IsEnabled;
             return View(vm);
         }
-
-        try
-        {
-            await _productService.CreateAsync(vm, SellerId, _env.WebRootPath);
-            TempData["Success"] = "Đăng sản phẩm thành công!";
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Seller {SellerId} đăng sản phẩm thất bại: {Message}", SellerId, ex.Message);
-            TempData["Error"] = "Đã có lỗi xảy ra khi đăng sản phẩm. Vui lòng thử lại.";
-            await PopulateCategoriesAsync();
-            ViewData["RecaptchaSiteKey"] = _recaptcha.SiteKey;
-            ViewData["RecaptchaEnabled"] = _recaptcha.IsEnabled;
-            return View(vm);
-        }
+        await _productService.CreateAsync(vm, SellerId, _env.WebRootPath);
+        TempData["Success"] = "Đăng sản phẩm thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     // GET /Product/Edit/5
@@ -114,21 +79,10 @@ public class ProductController : Controller
             await PopulateCategoriesAsync();
             return View(vm);
         }
-
-        try
-        {
-            var ok = await _productService.UpdateAsync(vm, SellerId, _env.WebRootPath);
-            if (!ok) return NotFound();
-            TempData["Success"] = "Cập nhật sản phẩm thành công!";
-            return RedirectToAction(nameof(Index));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Seller {SellerId} cập nhật sản phẩm {ProductId} thất bại", SellerId, vm.Id);
-            TempData["Error"] = "Đã có lỗi xảy ra khi cập nhật sản phẩm.";
-            await PopulateCategoriesAsync();
-            return View(vm);
-        }
+        var ok = await _productService.UpdateAsync(vm, SellerId, _env.WebRootPath);
+        if (!ok) return NotFound();
+        TempData["Success"] = "Cập nhật sản phẩm thành công!";
+        return RedirectToAction(nameof(Index));
     }
 
     // POST /Product/ToggleHide/5

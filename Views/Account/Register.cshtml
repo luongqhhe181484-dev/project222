@@ -1,0 +1,68 @@
+@model SellerPlatform.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký Seller";
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+}
+
+<h1 class="auth-heading">Tạo tài khoản Seller</h1>
+<p class="auth-subtext">Bắt đầu bán hàng trên SellerHub ngay hôm nay</p>
+
+@{
+    var modelErrors = ViewData.ModelState[string.Empty]?.Errors;
+    if (modelErrors != null && modelErrors.Count > 0)
+    {
+        <div class="model-error">@modelErrors[0].ErrorMessage</div>
+    }
+}
+
+<form asp-action="Register" method="post" id="registerForm" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div class="form-group">
+        <label asp-for="Username">Tên hiển thị</label>
+        <input asp-for="Username" class="form-control @(ViewData.ModelState["Username"]?.Errors.Count > 0 ? "input-error" : "")"
+               type="text" placeholder="Tên shop hoặc tên bạn" autocomplete="name" />
+        <span asp-validation-for="Username" class="field-error"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" class="form-control @(ViewData.ModelState["Email"]?.Errors.Count > 0 ? "input-error" : "")"
+               type="email" placeholder="seller@example.com" autocomplete="email" />
+        <span asp-validation-for="Email" class="field-error"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Password">Mật khẩu</label>
+        <input asp-for="Password" class="form-control @(ViewData.ModelState["Password"]?.Errors.Count > 0 ? "input-error" : "")"
+               type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" />
+        <span asp-validation-for="Password" class="field-error"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="ConfirmPassword">Xác nhận mật khẩu</label>
+        <input asp-for="ConfirmPassword" class="form-control @(ViewData.ModelState["ConfirmPassword"]?.Errors.Count > 0 ? "input-error" : "")"
+               type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-auth" id="registerBtn">
+        Đăng ký tài khoản
+    </button>
+</form>
+
+<p class="auth-footer-link">
+    Đã có tài khoản?
+    <a asp-controller="Account" asp-action="Login">Đăng nhập</a>
+</p>
+
+@section Scripts {
+<script>
+document.getElementById('registerForm').addEventListener('submit', function () {
+    var btn = document.getElementById('registerBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid;border-color:#fff transparent #fff #fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px"></span>Đang xử lý...';
+});
+</script>
+<style>@@keyframes spin{to{transform:rotate(360deg)}}</style>
+}

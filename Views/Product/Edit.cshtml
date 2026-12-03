@@ -1,0 +1,144 @@
+@model SellerPlatform.ViewModels.ProductViewModel
+@using SellerPlatform.Models
+@{
+    ViewData["Title"] = "Sửa sản phẩm";
+    var categories = ViewData["Categories"] as List<Category> ?? new();
+    var existingImages = Model.ExistingImages?.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+}
+
+<div class="page-header">
+    <h1 style="font-size:1.3rem;font-weight:700;margin:0">Sửa sản phẩm</h1>
+    <a asp-action="Index" class="btn btn-outline">← Quay lại</a>
+</div>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data" id="editForm" novalidate>
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <input asp-for="ExistingImages" type="hidden" id="existingImagesInput" />
+
+    <div class="grid-2">
+        <div>
+            <div class="card" style="padding:22px">
+                <div style="font-size:.95rem;font-weight:700;margin-bottom:16px">Thông tin sản phẩm</div>
+
+                <div class="form-group">
+                    <label asp-for="Title">Tên sản phẩm <span style="color:var(--sh-danger)">*</span></label>
+                    <input asp-for="Title" class="form-control" />
+                    <span asp-validation-for="Title" style="font-size:.82rem;color:var(--sh-danger);display:block;margin-top:4px"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Description">Mô tả</label>
+                    <textarea asp-for="Description" class="form-control" rows="4" style="resize:vertical"></textarea>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label asp-for="Price">Giá bán (₫) <span style="color:var(--sh-danger)">*</span></label>
+                        <input asp-for="Price" class="form-control" type="number" min="0" step="1000" />
+                        <span asp-validation-for="Price" style="font-size:.82rem;color:var(--sh-danger);display:block;margin-top:4px"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Stock">Tồn kho</label>
+                        <input asp-for="Stock" class="form-control" type="number" min="0" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="CategoryId">Danh mục</label>
+                    <select asp-for="CategoryId" class="form-control">
+                        <option value="">-- Chọn danh mục --</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat.Id" selected="@(Model.CategoryId == cat.Id ? "selected" : null)">@cat.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500">
+                        <input asp-for="IsAuction" type="checkbox" id="isAuction" style="width:16px;height:16px;accent-color:var(--sh-primary)" />
+                        Sản phẩm đấu giá
+                    </label>
+                    <div id="auctionSection" style="margin-top:12px;display:@(Model.IsAuction ? "block" : "none")">
+                        <label asp-for="AuctionEndTime">Thời gian kết thúc</label>
+                        <input asp-for="AuctionEndTime" class="form-control" type="datetime-local" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="card" style="padding:22px">
+                <div style="font-size:.95rem;font-weight:700;margin-bottom:14px">Ảnh sản phẩm</div>
+
+                @if (existingImages.Length > 0)
+                {
+                    <div style="margin-bottom:14px">
+                        <div style="font-size:.82rem;font-weight:600;color:var(--sh-text-muted);margin-bottom:8px">Ảnh hiện tại (nhấn ✕ để xóa)</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:10px" id="existingGrid">
+                            @foreach (var img in existingImages)
+                            {
+                                <div style="position:relative;width:90px;height:90px;border-radius:10px;overflow:hidden;border:1px solid var(--sh-border)" data-img="@img">
+                                    <img src="@img" style="width:100%;height:100%;object-fit:cover" loading="lazy" />
+                                    <button type="button" onclick="removeExisting(this)" style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:none;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center">✕</button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="form-group" style="margin-bottom:0">
+                    <label>Thêm ảnh mới</label>
+                    <input type="file" class="form-control" id="imageInput" name="Images" accept="image/*" multiple />
+                    <p style="font-size:.8rem;color:var(--sh-text-muted);margin-top:4px">Tối đa 5 ảnh, mỗi ảnh ≤5 MB</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px" id="newPreviewGrid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:4px">
+        <a asp-action="Index" class="btn btn-outline">Hủy</a>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Lưu thay đổi</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+document.getElementById('isAuction').addEventListener('change', function() {
+    document.getElementById('auctionSection').style.display = this.checked ? 'block' : 'none';
+});
+
+document.getElementById('imageInput').addEventListener('change', function() {
+    var grid = document.getElementById('newPreviewGrid');
+    grid.innerHTML = '';
+    Array.from(this.files).slice(0,5).forEach(function(file) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var div = document.createElement('div');
+            div.style = 'width:90px;height:90px;border-radius:10px;overflow:hidden;border:1px solid var(--sh-border)';
+            div.innerHTML = '<img src="' + e.target.result + '" style="width:100%;height:100%;object-fit:cover">';
+            grid.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+    });
+});
+
+function removeExisting(btn) {
+    var item = btn.parentElement;
+    var imgPath = item.getAttribute('data-img');
+    item.remove();
+    var input = document.getElementById('existingImagesInput');
+    var parts = (input.value || '').split(';').filter(x => x && x !== imgPath);
+    input.value = parts.join(';');
+}
+
+document.getElementById('editForm').addEventListener('submit', function() {
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid;border-color:#fff transparent #fff #fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px"></span>Đang lưu...';
+});
+</script>
+<style>@@keyframes spin{to{transform:rotate(360deg)}}</style>
+}

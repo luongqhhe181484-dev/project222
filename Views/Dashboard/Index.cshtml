@@ -1,0 +1,162 @@
+@model SellerPlatform.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    var now = DateTime.Now;
+    string StatusBadge(string? s) => s switch
+    {
+        "Delivered"  => "badge badge-success",
+        "Shipping"   => "badge badge-info",
+        "Confirmed"  => "badge badge-primary",
+        "Pending"    => "badge badge-warning",
+        "Failed"     => "badge badge-danger",
+        "Cancelled"  => "badge badge-secondary",
+        _            => "badge badge-secondary"
+    };
+    string StatusLabel(string? s) => s switch
+    {
+        "Delivered"  => "Thành công",
+        "Shipping"   => "Đang giao",
+        "Confirmed"  => "Đã xác nhận",
+        "Pending"    => "Chờ xác nhận",
+        "Failed"     => "Thất bại",
+        "Cancelled"  => "Đã hủy",
+        _            => s ?? "—"
+    };
+}
+
+<style>
+.dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--sh-surface); border: 1px solid var(--sh-border); border-radius: 14px; padding: 20px 22px; display: flex; align-items: center; gap: 16px; box-shadow: var(--sh-shadow-sm); }
+.stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stat-icon svg { width: 22px; height: 22px; }
+.stat-icon--revenue { background: #fff1eb; color: var(--sh-primary); }
+.stat-icon--orders  { background: #eff6ff; color: #2563eb; }
+.stat-icon--products{ background: #f0fdf4; color: #16a34a; }
+.stat-icon--rating  { background: #fffbeb; color: #d97706; }
+.stat-info { min-width: 0; }
+.stat-label { font-size: .78rem; font-weight: 500; color: var(--sh-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.stat-value { font-size: 1.55rem; font-weight: 700; color: var(--sh-text); line-height: 1.2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-sub { font-size: .8rem; color: var(--sh-text-muted); margin-top: 1px; }
+.section-title { font-size: 1rem; font-weight: 700; color: var(--sh-text); margin: 0 0 14px; }
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--sh-border); }
+.table { width: 100%; border-collapse: collapse; min-width: 580px; }
+.table thead th { background: #f9fafc; font-size: .8rem; font-weight: 600; color: var(--sh-text-muted); text-transform: uppercase; letter-spacing: .04em; padding: 12px 14px; border-bottom: 1px solid var(--sh-border); white-space: nowrap; }
+.table tbody td { padding: 13px 14px; font-size: .9rem; color: var(--sh-text); border-bottom: 1px solid var(--sh-border); }
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr:hover td { background: #f9fafc; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.badge-success  { background: var(--sh-success-bg); color: var(--sh-success-text); }
+.badge-info     { background: #eff6ff; color: #1d4ed8; }
+.badge-primary  { background: var(--sh-primary-soft); color: var(--sh-primary); }
+.badge-warning  { background: #fffbeb; color: #92400e; }
+.badge-danger   { background: var(--sh-danger-bg); color: var(--sh-danger-text); }
+.badge-secondary{ background: #f1f5f9; color: #64748b; }
+.empty-state { padding: 40px 20px; text-align: center; color: var(--sh-text-muted); font-size: .92rem; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 style="font-size:1.35rem;font-weight:700;margin:0;color:var(--sh-text)">Tổng quan</h1>
+        <p style="margin:4px 0 0;font-size:.88rem;color:var(--sh-text-muted)">Tháng @now.Month/@now.Year</p>
+    </div>
+    <a asp-controller="Product" asp-action="Create" class="btn btn-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        Đăng sản phẩm
+    </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="dash-stats">
+    <div class="stat-card">
+        <div class="stat-icon stat-icon--revenue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Doanh thu tháng</div>
+            <div class="stat-value">@Model.RevenueThisMonth.ToString("N0") ₫</div>
+            <div class="stat-sub">Đơn giao thành công</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon--orders">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Đơn hàng tháng</div>
+            <div class="stat-value">@Model.OrderCountThisMonth</div>
+            <div class="stat-sub">Tất cả trạng thái</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon--products">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Sản phẩm đang bán</div>
+            <div class="stat-value">@Model.ProductCount</div>
+            <div class="stat-sub">Đang hiển thị</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon stat-icon--rating">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Đánh giá trung bình</div>
+            <div class="stat-value">@(Model.AverageRating > 0 ? Model.AverageRating.ToString("0.0") : "—") @(Model.AverageRating > 0 ? "★" : "")</div>
+            <div class="stat-sub">Từ khách hàng</div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="card" style="padding:22px">
+    <h2 class="section-title">Đơn hàng gần đây</h2>
+
+    @if (Model.RecentOrders.Count == 0)
+    {
+        <div class="empty-state">
+            Chưa có đơn hàng nào. Hãy đăng sản phẩm đầu tiên!
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#Đơn</th>
+                        <th>Sản phẩm</th>
+                        <th>Khách hàng</th>
+                        <th>SL</th>
+                        <th>Giá</th>
+                        <th>Ngày đặt</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.RecentOrders)
+                    {
+                        <tr>
+                            <td style="font-weight:600;color:var(--sh-primary)">#@row.OrderId</td>
+                            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@(row.ProductTitle ?? "—")</td>
+                            <td>@(row.BuyerName ?? "—")</td>
+                            <td>@(row.Quantity?.ToString() ?? "—")</td>
+                            <td>@(row.UnitPrice.HasValue ? row.UnitPrice.Value.ToString("N0") + " ₫" : "—")</td>
+                            <td style="white-space:nowrap">@(row.OrderDate?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td><span class="@StatusBadge(row.Status)">@StatusLabel(row.Status)</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div style="margin-top:12px;text-align:right">
+            <a asp-controller="Order" asp-action="Index" style="font-size:.875rem;color:var(--sh-primary);text-decoration:none;font-weight:600">
+                Xem tất cả đơn hàng →
+            </a>
+        </div>
+    }
+</div>

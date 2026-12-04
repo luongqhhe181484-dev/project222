@@ -1,0 +1,320 @@
+@using System.Security.Claims
+@model SellerPlatform.Models.StoreProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ Shop";
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var canEdit = User.Identity?.IsAuthenticated == true && currentUserId == Model.SellerId.ToString();
+    var hasCustomBanner = !string.IsNullOrWhiteSpace(Model.CurrentBannerUrl);
+    var hasCustomAvatar = !string.IsNullOrWhiteSpace(Model.CurrentAvatarUrl);
+    var descriptionText = !string.IsNullOrWhiteSpace(Model.Description)
+        ? Model.Description
+        : $"{Model.StoreName} - Mua sắm thông minh, giá tốt mỗi ngày! Chúng tôi mang đến cho bạn những sản phẩm chất lượng, đa dạng ngành hàng với giá cả cạnh tranh và dịch vụ tận tâm.";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/store.css" asp-append-version="true" />
+}
+
+<div class="st-single-wrap">
+    <div class="st-profile-card">
+        <!-- =================================================================
+             1. BANNER GIAN HÀNG (Sửa / Xóa độc lập)
+             ================================================================= -->
+        <div class="st-banner @(hasCustomBanner ? "" : "st-banner--default")"
+             style="@(hasCustomBanner ? $"background-image: url('{Model.CurrentBannerUrl}');" : "")">
+
+            @if (!hasCustomBanner)
+            {
+                <div class="st-banner-overlay">
+                    <div class="st-banner-brand">
+                        <span class="st-banner-bag">M</span>
+                        <span>MAVIO</span>
+                    </div>
+                    <div class="st-banner-slogan">Mua sắm thông minh</div>
+                    <div class="st-banner-highlight">Giá tốt mỗi ngày</div>
+                </div>
+            }
+
+            @if (canEdit)
+            {
+                <div class="st-banner-actions">
+                    <!-- Form đổi Banner tự động submit ngay khi chọn ảnh -->
+                    <form asp-controller="Store" asp-action="UpdateBanner" method="post" enctype="multipart/form-data" id="bannerUploadForm" class="st-inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="file" name="bannerFile" id="bannerFileInput" accept=".jpg,.jpeg,.png,.webp" class="st-file-hidden" />
+                        <label for="bannerFileInput" class="st-banner-btn" title="Đổi ảnh bìa (Banner)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                                <circle cx="12" cy="13" r="3" />
+                            </svg>
+                            <span>Đổi bìa</span>
+                        </label>
+                    </form>
+
+                    @if (hasCustomBanner)
+                    {
+                        <!-- Form xóa Banner về mặc định -->
+                        <form asp-controller="Store" asp-action="UpdateBanner" method="post" class="st-inline-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="remove" value="true" />
+                            <button type="submit" class="st-banner-icon-btn" title="Xóa ảnh bìa về mặc định" aria-label="Xóa ảnh bìa">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18" />
+                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                    <line x1="10" x2="10" y1="11" y2="17" />
+                                    <line x1="14" x2="14" y1="11" y2="17" />
+                                </svg>
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- =================================================================
+             2. AVATAR (LOGO) + TÊN GIAN HÀNG (Không có nút Theo dõi)
+             ================================================================= -->
+        <div class="st-card-body">
+            <div class="st-identity-row">
+                <div class="st-avatar-wrap">
+                    <div class="st-avatar">
+                        @if (hasCustomAvatar)
+                        {
+                            <img src="@Model.CurrentAvatarUrl" alt="@Model.StoreName" />
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 48 48" fill="none">
+                                <path d="M16 15V12a8 8 0 0 1 16 0v3" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" />
+                                <path d="M9 15h30l2.5 25a4 4 0 0 1-4 4H10.5a4 4 0 0 1-4-4L9 15Z" fill="#FFFFFF" />
+                                <path d="M15.5 35V22l8.5 8.5L32.5 22v13" stroke="#FF570A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        }
+                    </div>
+
+                    @if (canEdit)
+                    {
+                        <!-- Form đổi Avatar / Logo tự động submit ngay khi chọn ảnh -->
+                        <form asp-controller="Store" asp-action="UpdateAvatar" method="post" enctype="multipart/form-data" id="avatarUploadForm">
+                            @Html.AntiForgeryToken()
+                            <input type="file" name="avatarFile" id="avatarFileInput" accept=".jpg,.jpeg,.png,.webp" class="st-file-hidden" />
+                            <label for="avatarFileInput" class="st-avatar-cam" title="Đổi Logo / Avatar Shop">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                                    <circle cx="12" cy="13" r="3" />
+                                </svg>
+                            </label>
+                        </form>
+
+                        @if (hasCustomAvatar)
+                        {
+                            <form asp-controller="Store" asp-action="UpdateAvatar" method="post" class="st-avatar-remove-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="remove" value="true" />
+                                <button type="submit" class="st-avatar-remove" title="Xóa Avatar về mặc định" aria-label="Xóa Avatar">&times;</button>
+                            </form>
+                        }
+                    }
+                </div>
+
+                <div class="st-identity-meta">
+                    <!-- Chế độ xem Tên Shop -->
+                    <div class="st-name-view" id="storeNameView">
+                        <div class="st-name-line">
+                            <h2>@Model.StoreName</h2>
+                            @if (Model.IsVerifiedSeller)
+                            {
+                                <span class="st-verified-badge" title="Người bán đã xác minh">
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2 14.9 4.2 18.5 3.8 19.6 7.2 22.5 9.4 21.4 12.8 22.5 16.2 19.6 18.4 18.5 21.8 14.9 21.4 12 23.6 9.1 21.4 5.5 21.8 4.4 18.4 1.5 16.2 2.6 12.8 1.5 9.4 4.4 7.2 5.5 3.8 9.1 4.2 12 2Zm-1.2 13.4 5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2Z" />
+                                    </svg>
+                                </span>
+                            }
+                            @if (canEdit)
+                            {
+                                <button type="button" id="editNameBtn" class="st-inline-edit-btn" title="Sửa tên Gian hàng" aria-label="Sửa tên Gian hàng">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                    </svg>
+                                </button>
+                            }
+                        </div>
+                        <p class="st-status-line">
+                            Đang hoạt động &nbsp;|&nbsp; @Model.PositiveRate.ToString("0")% đánh giá tốt
+                        </p>
+                    </div>
+
+                    <!-- Form sửa Tên Shop trực tiếp tại chỗ -->
+                    @if (canEdit)
+                    {
+                        <form asp-controller="Store" asp-action="UpdateInfo" method="post" id="storeNameEditForm" class="st-inline-form-box is-hidden">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="updateName" value="true" />
+                            <input type="text" name="storeName" value="@Model.StoreName" maxlength="100" required class="st-inline-input" placeholder="Nhập tên Gian hàng..." />
+                            <div class="st-inline-actions">
+                                <button type="submit" class="btn btn-primary btn-sm">Lưu tên</button>
+                                <button type="button" id="cancelNameBtn" class="btn btn-outline btn-sm">Hủy</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <hr class="st-divider" />
+
+            <!-- =================================================================
+                 3. CHỈ SỐ GIAN HÀNG (Sản phẩm / Đánh giá / Giao hàng)
+                 ================================================================= -->
+            <div class="st-stats-row">
+                <div class="st-stat-item">
+                    <span class="st-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                            <path d="m3.3 7 8.7 5 8.7-5" />
+                            <path d="M12 22V12" />
+                        </svg>
+                    </span>
+                    <div class="st-stat-text">
+                        <strong>@Model.TotalProducts</strong>
+                        <span>Sản phẩm</span>
+                    </div>
+                </div>
+
+                <div class="st-stat-item">
+                    <span class="st-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                    </span>
+                    <div class="st-stat-text">
+                        <strong>@Model.AverageRating.ToString("0.0")</strong>
+                        <span>Đánh giá (@Model.TotalReviews)</span>
+                    </div>
+                </div>
+
+                <div class="st-stat-item">
+                    <span class="st-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                            <path d="M15 18H9" />
+                            <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                            <circle cx="17" cy="18" r="2" />
+                            <circle cx="7" cy="18" r="2" />
+                        </svg>
+                    </span>
+                    <div class="st-stat-text">
+                        <strong>Giao hàng</strong>
+                        <span>nhanh</span>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="st-divider" />
+
+            <!-- =================================================================
+                 4. GIỚI THIỆU CỬA HÀNG (Xem & Chỉnh sửa mô tả độc lập tại chỗ)
+                 ================================================================= -->
+            <div class="st-about-section">
+                <div class="st-about-header">
+                    <h3 class="st-about-title">Giới thiệu cửa hàng</h3>
+                    @if (canEdit)
+                    {
+                        <button type="button" id="editDescBtn" class="st-edit-pill-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                            </svg>
+                            <span>Chỉnh sửa</span>
+                        </button>
+                    }
+                </div>
+
+                <div id="descViewBox">
+                    <p class="st-about-desc is-clamped" id="descText">@descriptionText</p>
+                    <button type="button" class="st-expand-btn" id="toggleDescBtn">
+                        <span>Xem thêm</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                </div>
+
+                @if (canEdit)
+                {
+                    <form asp-controller="Store" asp-action="UpdateInfo" method="post" id="descEditForm" class="st-desc-form is-hidden">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="updateDescription" value="true" />
+                        <textarea name="description"
+                                  rows="4"
+                                  maxlength="1000"
+                                  class="form-control"
+                                  placeholder="Nhập mô tả giới thiệu cửa hàng của bạn...">@Model.Description</textarea>
+                        <div class="st-inline-actions st-inline-actions--end">
+                            <button type="button" id="cancelDescBtn" class="btn btn-outline btn-sm">Hủy</button>
+                            <button type="submit" class="btn btn-primary btn-sm">Lưu mô tả</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // 1. Tự động upload & lưu ngay khi chọn Banner mới
+            const bannerInput = document.getElementById("bannerFileInput");
+            const bannerForm = document.getElementById("bannerUploadForm");
+            bannerInput?.addEventListener("change", function () {
+                if (this.files && this.files.length > 0) {
+                    bannerForm?.submit();
+                }
+            });
+
+            // 2. Tự động upload & lưu ngay khi chọn Avatar / Logo mới
+            const avatarInput = document.getElementById("avatarFileInput");
+            const avatarForm = document.getElementById("avatarUploadForm");
+            avatarInput?.addEventListener("change", function () {
+                if (this.files && this.files.length > 0) {
+                    avatarForm?.submit();
+                }
+            });
+
+            // 3. Bật / tắt sửa Tên Gian hàng tại chỗ
+            const nameView = document.getElementById("storeNameView");
+            const nameForm = document.getElementById("storeNameEditForm");
+            document.getElementById("editNameBtn")?.addEventListener("click", function () {
+                nameView?.classList.add("is-hidden");
+                nameForm?.classList.remove("is-hidden");
+                nameForm?.querySelector("input[name='storeName']")?.focus();
+            });
+            document.getElementById("cancelNameBtn")?.addEventListener("click", function () {
+                nameForm?.classList.add("is-hidden");
+                nameView?.classList.remove("is-hidden");
+            });
+
+            // 4. Bật / tắt sửa Mô tả cửa hàng tại chỗ
+            const descView = document.getElementById("descViewBox");
+            const descForm = document.getElementById("descEditForm");
+            const editDescBtn = document.getElementById("editDescBtn");
+            editDescBtn?.addEventListener("click", function () {
+                descView?.classList.add("is-hidden");
+                descForm?.classList.remove("is-hidden");
+                editDescBtn.classList.add("is-hidden");
+                descForm?.querySelector("textarea")?.focus();
+            });
+            document.getElementById("cancelDescBtn")?.addEventListener("click", function () {
+                descForm?.classList.add("is-hidden");
+                descView?.classList.remove("is-hidden");
+                editDescBtn?.classList.remove("is-hidden");
+            });
+
+            // 5. Nút Xem thêm / Thu gọn mô tả
+            const descText = document.getElementById("descText");
+            document.getElementById("toggleDescBtn")?.addEventListener("click", function () {
+                const isClamped = descText.classList.toggle("is-clamped");
+                this.querySelector("span").textContent = isClamped ? "Xem thêm" : "Thu gọn";
+                this.classList.toggle("is-expanded", !isClamped);
+            });
+        })();
+    </script>
+}

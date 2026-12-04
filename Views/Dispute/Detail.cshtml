@@ -1,0 +1,112 @@
+@model SellerPlatform.ViewModels.DisputeDetailViewModel
+@{
+    ViewData["Title"] = $"Khiếu nại #{Model.Id}";
+    var badgeClass = Model.Status switch
+    {
+        "Open" => "danger", "InProgress" => "warning", "Resolved" => "success", _ => "secondary"
+    };
+    var statusLabel = Model.Status switch
+    {
+        "Open" => "Mở", "InProgress" => "Đang xử lý", "Resolved" => "Đã giải quyết", _ => Model.Status
+    };
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h5 class="fw-semibold mb-0">Khiếu nại #@Model.Id</h5>
+    <span class="badge bg-@badgeClass">@statusLabel</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-info-circle me-2 text-primary"></i>Thông tin khiếu nại
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5 text-muted">Người khiếu nại</dt>
+                    <dd class="col-7 fw-semibold">@Model.RaisedByName</dd>
+                    @if (Model.RaisedByEmail != null)
+                    {
+                        <dt class="col-5 text-muted">Email</dt>
+                        <dd class="col-7">@Model.RaisedByEmail</dd>
+                    }
+                    <dt class="col-5 text-muted">Đơn hàng</dt>
+                    <dd class="col-7">
+                        <a asp-controller="Order" asp-action="Detail" asp-route-id="@Model.OrderId">#@Model.OrderId</a>
+                    </dd>
+                    @if (Model.OrderTotal.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Giá trị đơn</dt>
+                        <dd class="col-7 fw-semibold">@Model.OrderTotal?.ToString("N0") ₫</dd>
+                    }
+                    <dt class="col-5 text-muted">Ngày tạo</dt>
+                    <dd class="col-7">@Model.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-chat-left-text me-2 text-primary"></i>Nội dung khiếu nại
+            </div>
+            <div class="card-body">
+                <p class="mb-0">@Model.Description</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        @if (!string.IsNullOrEmpty(Model.SellerResponse))
+        {
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white fw-semibold border-0 pt-3">
+                    <i class="bi bi-reply-fill me-2 text-success"></i>Phản hồi của bạn
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">@Model.SellerResponse</p>
+                </div>
+            </div>
+        }
+
+        @if (Model.Status != "Resolved")
+        {
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-semibold border-0 pt-3">
+                    <i class="bi bi-send me-2 text-primary"></i>Gửi phản hồi
+                </div>
+                <div class="card-body">
+                    <form asp-action="Respond" asp-route-id="@Model.Id" method="post" id="respondForm">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Phản hồi của bạn</label>
+                            <textarea name="response" class="form-control" rows="4"
+                                      placeholder="Nhập nội dung phản hồi..." required maxlength="1000">@Model.SellerResponse</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Cập nhật trạng thái</label>
+                            <select name="newStatus" class="form-select">
+                                <option value="InProgress" selected="@(Model.Status == "InProgress")">Đang xử lý</option>
+                                <option value="Resolved" selected="@(Model.Status == "Resolved")">Đã giải quyết</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="bi bi-send me-1"></i>Gửi phản hồi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('respondForm')?.addEventListener('submit', function () {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang gửi...';
+});
+</script>
+}

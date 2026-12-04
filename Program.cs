@@ -131,6 +131,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<DisputeService>();
 
 var app = builder.Build();
 

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using SellerPlatform.Models;
+using SellerPlatform.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -126,9 +127,14 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
-// 7. Nơi các thành viên đăng ký thêm Services nghiệp vụ (ví dụ: builder.Services.AddScoped<ProductService>();)
+// 7. Đăng ký Services nghiệp vụ
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<StoreService>();
 
 var app = builder.Build();
+
+// Tự động kiểm tra và Seed tài khoản mẫu (mật khẩu đã Hash PBKDF2) vào CSDL khi khởi động
+await DbSeeder.SeedUsersAsync(app.Services, app.Logger);
 
 // Đính kèm tên máy chủ xử lý vào Header để kiểm chứng Load Balancing (Nginx / K8s)
 app.Use(async (context, next) =>

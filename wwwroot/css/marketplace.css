@@ -1,0 +1,1459 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: #f4f5f8;
+    color: #1e293b;
+    -webkit-font-smoothing: antialiased;
+}
+
+.mv-container {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 18px;
+}
+
+/* ==========================================================================
+   1. HEADER SÀN MAVIO
+   ========================================================================== */
+.mv-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+}
+
+.mv-topbar {
+    background-color: #e93d08;
+    color: #ffffff;
+    font-size: 0.78rem;
+    padding: 6px 0;
+}
+
+.mv-topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mv-topbar-promo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.mv-topbar-promo svg {
+    width: 16px;
+    height: 16px;
+}
+
+.mv-topbar-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mv-toplink {
+    color: #ffffff;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 500;
+    transition: opacity 0.15s ease;
+}
+
+.mv-toplink:hover {
+    opacity: 0.88;
+}
+
+.mv-toplink svg {
+    width: 12px;
+    height: 12px;
+}
+
+.mv-toplink--seller {
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.mv-toplink--seller:hover {
+    background: rgba(255, 255, 255, 0.28);
+    opacity: 1;
+}
+
+/* Menu con xổ xuống của Kênh người bán */
+.mv-seller-menu {
+    position: relative;
+}
+
+.mv-seller-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 215px;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+    padding: 6px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: all 0.16s ease;
+    z-index: 150;
+}
+
+.mv-seller-menu:hover .mv-seller-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.mv-seller-dropdown a {
+    display: block;
+    padding: 8px 12px;
+    color: #1e293b;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 7px;
+}
+
+.mv-seller-dropdown a:hover {
+    background: #fff3ed;
+    color: #ef440a;
+}
+
+.mv-sep {
+    opacity: 0.45;
+}
+
+.mv-auth-zone {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+}
+
+.mv-user-ico {
+    width: 15px;
+    height: 15px;
+}
+
+.mv-auth-name {
+    font-weight: 700;
+}
+
+.mv-logout-form {
+    margin: 0;
+    display: inline;
+}
+
+.mv-logout-btn {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* Thanh cam chính: Logo + Search + Giỏ hàng */
+.mv-mainbar {
+    background: linear-gradient(90deg, #ff5808 0%, #ff7314 52%, #ff5406 100%);
+    padding: 14px 0;
+}
+
+.mv-mainbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+}
+
+.mv-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.mv-bag-logo {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+}
+
+.mv-bag-logo svg {
+    width: 44px;
+    height: 44px;
+}
+
+.mv-brand-copy {
+    display: flex;
+    flex-direction: column;
+}
+
+.mv-brand-name {
+    font-size: 1.65rem;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+}
+
+.mv-brand-tagline {
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.mv-search {
+    flex: 1;
+    max-width: 610px;
+    height: 42px;
+    background: #ffffff;
+    border-radius: 999px;
+    padding: 3px 4px 3px 18px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 3px 10px rgba(180, 40, 0, 0.16);
+}
+
+.mv-search input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: #1e293b;
+    background: transparent;
+}
+
+.mv-search input::placeholder {
+    color: #94a3b8;
+}
+
+.mv-search-btn {
+    width: 44px;
+    height: 36px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff6a14 0%, #ee3d08 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.mv-search-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.mv-cart {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.88rem;
+    flex-shrink: 0;
+}
+
+.mv-cart-icon-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.mv-cart-icon-wrap svg {
+    width: 28px;
+    height: 28px;
+}
+
+.mv-cart-badge {
+    position: absolute;
+    top: -6px;
+    right: -7px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #b91c1c;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Thanh menu trắng dưới Header */
+.mv-subnav {
+    background: #ffffff;
+    border-bottom: 1px solid #eceff4;
+}
+
+.mv-subnav-inner {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 46px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.mv-subnav-inner::-webkit-scrollbar {
+    display: none;
+}
+
+.mv-cat-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: #f3f4f6;
+    color: #1f2937;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mv-cat-trigger svg {
+    width: 16px;
+    height: 16px;
+}
+
+.mv-cat-trigger .mv-chevron {
+    width: 13px;
+    height: 13px;
+    color: #6b7280;
+}
+
+.mv-subnav-links {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.mv-sublink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #374151;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+}
+
+.mv-sublink svg {
+    width: 16px;
+    height: 16px;
+}
+
+.mv-sublink:hover,
+.mv-sublink.is-active {
+    color: #ef440a;
+}
+
+/* ==========================================================================
+   2. KHU VỰC BANNER HERO 2 CỘT
+   ========================================================================== */
+.mv-main {
+    flex: 1;
+    padding-top: 16px;
+}
+
+.mv-hero-grid {
+    display: grid;
+    grid-template-columns: 2.15fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.mv-hero-main {
+    position: relative;
+    min-height: 292px;
+    border-radius: 16px;
+    padding: 34px 44px;
+    display: flex;
+    align-items: center;
+    background-color: #ee3c08;
+    background-image:
+        linear-gradient(90deg, rgba(232, 46, 4, 0.86) 0%, rgba(245, 72, 12, 0.42) 48%, rgba(245, 72, 12, 0.02) 100%),
+        url("/images/mavio-hero-cart.jpg");
+    background-size: cover;
+    background-position: right center;
+    color: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 8px 22px rgba(232, 52, 8, 0.18);
+}
+
+.mv-hero-arrow {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.9);
+    color: #334155;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mv-hero-copy {
+    max-width: 400px;
+    z-index: 2;
+}
+
+.mv-hero-mini-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+}
+
+.mv-mini-bag {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #ee3c08;
+    font-style: normal;
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mv-hero-headline {
+    margin: 0;
+    font-size: clamp(1.65rem, 2.6vw, 2.3rem);
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1.12;
+    text-shadow: 0 3px 12px rgba(120, 15, 0, 0.4);
+}
+
+.mv-hero-ribbon {
+    display: inline-block;
+    margin: 8px 0 18px;
+    padding: 5px 16px;
+    background: #ffe119;
+    color: #b91c1c;
+    font-size: clamp(1.15rem, 1.9vw, 1.55rem);
+    font-weight: 900;
+    font-style: italic;
+    border-radius: 6px;
+    transform: skewX(-8deg);
+    box-shadow: 0 4px 12px rgba(140, 20, 0, 0.25);
+}
+
+.mv-pill-yellow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 26px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe838 0%, #ffb300 100%);
+    color: #7c1d05;
+    font-weight: 800;
+    font-size: 0.92rem;
+    text-decoration: none;
+    box-shadow: 0 5px 14px rgba(120, 20, 0, 0.25);
+    transition: transform 0.15s ease;
+}
+
+.mv-pill-yellow:hover {
+    transform: translateY(-2px);
+}
+
+.mv-pill-yellow--sm {
+    padding: 6px 15px;
+    font-size: 0.78rem;
+}
+
+.mv-hero-dots {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+}
+
+.mv-hero-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.mv-hero-dots span.is-active {
+    background: #ffffff;
+    width: 16px;
+    border-radius: 999px;
+}
+
+/* 2 thẻ bên phải Hero */
+.mv-hero-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mv-side-card {
+    flex: 1;
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-decoration: none;
+    color: #ffffff;
+    overflow: hidden;
+    transition: transform 0.16s ease;
+}
+
+.mv-side-card:hover {
+    transform: translateY(-2px);
+}
+
+.mv-side-card--flash {
+    background: linear-gradient(135deg, #ff6a12 0%, #e62e05 100%);
+}
+
+.mv-side-card--voucher {
+    background: linear-gradient(135deg, #f43b08 0%, #ff7b18 100%);
+}
+
+.mv-side-title-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.mv-side-title {
+    font-size: 1.2rem;
+    font-weight: 900;
+    font-style: italic;
+}
+
+.mv-side-sub {
+    font-size: 0.92rem;
+    margin: 3px 0 10px;
+}
+
+.mv-side-sub strong {
+    font-size: 1.35rem;
+    color: #ffe600;
+    font-weight: 900;
+}
+
+.mv-side-art {
+    width: 82px;
+    height: 82px;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   3. DẢI 10 DANH MỤC ICON NHANH
+   ========================================================================== */
+.mv-quick-cats {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 18px 14px;
+    margin-bottom: 18px;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.mv-qcat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #334155;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.3;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.mv-qcat-item:hover {
+    color: #ef440a;
+    transform: translateY(-2px);
+}
+
+.mv-qcat-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--bg, #f8fafc);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mv-qcat-icon svg {
+    width: 38px;
+    height: 38px;
+}
+
+/* ==========================================================================
+   4. FLASH SALE
+   ========================================================================== */
+.mv-flash-box {
+    background: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.mv-flash-header {
+    background: linear-gradient(90deg, #f23c06 0%, #ff7816 100%);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mv-flash-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.mv-flash-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: 900;
+    font-style: italic;
+}
+
+.mv-flash-title svg {
+    width: 24px;
+    height: 24px;
+}
+
+.mv-countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #ffffff;
+    font-size: 0.82rem;
+}
+
+.mv-countdown-label {
+    margin-right: 4px;
+    opacity: 0.95;
+}
+
+.mv-time-box {
+    min-width: 30px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 5px;
+    background: #b91c06;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mv-time-colon {
+    font-weight: 800;
+}
+
+.mv-view-all {
+    color: #ef440a;
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.mv-view-all--light {
+    color: #ffffff;
+}
+
+.mv-flash-body {
+    position: relative;
+    padding: 16px;
+}
+
+.mv-flash-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+}
+
+.mv-carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    font-size: 1.2rem;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+    z-index: 5;
+}
+
+.mv-carousel-btn--prev {
+    left: 6px;
+}
+
+.mv-carousel-btn--next {
+    right: 6px;
+}
+
+/* Thẻ Sản phẩm dùng chung */
+.mv-pcard {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.mv-pcard--bordered {
+    border-color: #eceff4;
+}
+
+.mv-pcard:hover {
+    transform: translateY(-3px);
+    border-color: #ffd5c2;
+    box-shadow: 0 10px 20px rgba(239, 68, 10, 0.08);
+}
+
+.mv-badge-discount {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ef2310;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.mv-badge-hot {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: #ff6b00;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.mv-pcard-img {
+    height: 132px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.mv-pcard-img svg {
+    width: 108px;
+    height: 108px;
+}
+
+.mv-pcard-img img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.mv-pcard-name {
+    margin: 0 0 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.38;
+    min-height: 2.25rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mv-pcard-prices {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: auto;
+}
+
+.mv-price-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: auto;
+}
+
+.mv-price-sale {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #e62409;
+}
+
+.mv-price-old {
+    font-size: 0.73rem;
+    color: #94a3b8;
+    text-decoration: line-through;
+}
+
+.mv-rating {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+}
+
+.mv-stars {
+    color: #f59e0b;
+    letter-spacing: 1px;
+}
+
+.mv-rcount {
+    color: #64748b;
+}
+
+/* ==========================================================================
+   5. SẢN PHẨM BÁN CHẠY & 6. DANH MỤC NỔI BẬT
+   ========================================================================== */
+.mv-section-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.mv-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.mv-section-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #111827;
+}
+
+.mv-section-title svg {
+    width: 22px;
+    height: 22px;
+}
+
+.mv-bestseller-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 14px;
+}
+
+.mv-bestseller-banner {
+    border-radius: 14px;
+    padding: 24px 20px;
+    background: linear-gradient(160deg, #ff7a14 0%, #ee3306 100%);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.mv-bestseller-banner h3 {
+    margin: 6px 0 10px;
+    font-size: 1.55rem;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1.15;
+}
+
+.mv-sale70-tag {
+    background: #ffe629;
+    color: #b91c1c;
+    padding: 4px 14px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    margin-bottom: 16px;
+}
+
+.mv-sale70-tag strong {
+    font-size: 1.25rem;
+}
+
+.mv-bestseller-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+}
+
+/* Danh mục nổi bật 8 cột */
+.mv-feat-cats-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 12px;
+}
+
+.mv-fcat-card {
+    border-radius: 12px;
+    background: var(--fbg, #f8fafc);
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #1e293b;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mv-fcat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 16px rgba(15, 23, 42, 0.06);
+}
+
+.mv-fcat-card svg {
+    width: 56px;
+    height: 56px;
+}
+
+/* ==========================================================================
+   7. DẢI VOUCHER 50K & CAM KẾT CUỐI TRANG
+   ========================================================================== */
+.mv-bottom-strip {
+    background: linear-gradient(90deg, #ff6c14 0%, #ee3b08 55%, #ff6812 100%);
+    padding: 20px 0;
+    margin-top: 8px;
+    color: #ffffff;
+}
+
+.mv-bottom-strip-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.mv-voucher-callout {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.mv-ticket-50k {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border-radius: 8px;
+    background: #fde047;
+    border: 2px dashed #d97706;
+    color: #b91c1c;
+    font-size: 1.35rem;
+    font-weight: 900;
+    transform: rotate(-8deg);
+}
+
+.mv-voucher-copy {
+    display: flex;
+    flex-direction: column;
+}
+
+.mv-voucher-copy span {
+    font-size: 0.9rem;
+    font-weight: 800;
+    font-style: italic;
+}
+
+.mv-voucher-copy strong {
+    font-size: 1.25rem;
+    font-weight: 900;
+}
+
+.mv-voucher-copy em {
+    font-style: normal;
+    color: #ffe600;
+    font-size: 1.5rem;
+}
+
+.mv-perks {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.mv-perk-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.mv-perk-item svg {
+    width: 26px;
+    height: 26px;
+}
+
+.mv-perk-sep {
+    width: 1px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+/* ==========================================================================
+   8. FOOTER TRẮNG SÀN MAVIO
+   ========================================================================== */
+.mv-footer {
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    padding: 34px 0 38px;
+}
+
+.mv-footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 0.9fr 1fr 1.1fr;
+    gap: 24px;
+}
+
+.mv-brand--footer .mv-brand-name {
+    color: #ee3a08;
+}
+
+.mv-brand--footer .mv-brand-tagline {
+    color: #64748b;
+}
+
+.mv-footer-col h4 {
+    margin: 0 0 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.mv-footer-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mv-footer-col a {
+    color: #4b5563;
+    text-decoration: none;
+    font-size: 0.82rem;
+}
+
+.mv-footer-col a:hover {
+    color: #ee3a08;
+}
+
+.mv-socials {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mv-soc {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: #ffffff !important;
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mv-soc--fb { background: #1877f2; }
+.mv-soc--yt { background: #ff0000; }
+.mv-soc--zl { background: #0068ff; font-size: 0.62rem; }
+.mv-soc--tt { background: #111827; }
+
+.mv-store-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mv-app-badge {
+    background: #111827;
+    color: #ffffff !important;
+    border-radius: 7px;
+    padding: 6px 11px;
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.mv-app-sub {
+    font-size: 0.52rem;
+    opacity: 0.8;
+}
+
+.mv-app-main {
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   MÀN HÌNH ĐĂNG KÝ / KÍCH HOẠT KÊNH NGƯỜI BÁN (RegisterSeller.cshtml)
+   ========================================================================== */
+.mp-logo-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mp-logo-box--orange {
+    background: linear-gradient(135deg, #ff6737, #f54818);
+    color: #ffffff;
+}
+
+.mp-logo-box svg {
+    width: 22px;
+    height: 22px;
+}
+
+.mp-onboard-body {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(135deg, #fff5f0 0%, #f6f8fb 100%);
+}
+
+.mp-onboard-card {
+    width: 100%;
+    max-width: 500px;
+    background: #ffffff;
+    border: 1px solid #ebeef5;
+    border-radius: 18px;
+    padding: 34px 32px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+.mp-onboard-card--wide {
+    max-width: 620px;
+}
+
+.mp-linked-account {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-bottom: 18px;
+}
+
+.mp-linked-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mp-linked-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #ea580c;
+    background: #fff1eb;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.mp-linked-lock {
+    font-size: 0.74rem;
+    color: #64748b;
+}
+
+.mp-linked-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    font-size: 0.86rem;
+    color: #1e293b;
+}
+
+.mp-linked-label {
+    display: block;
+    font-size: 0.74rem;
+    color: #64748b;
+    margin-bottom: 2px;
+}
+
+.mp-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.mp-field--security {
+    background: #fffaf7;
+    border: 1px dashed #fed7aa;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.mp-onboard-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.mp-onboard-brand-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #1a2234;
+}
+
+.mp-onboard-brand-sub {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #f95522;
+}
+
+.mp-onboard-card h1 {
+    margin: 0 0 8px;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #1a2234;
+}
+
+.mp-onboard-desc {
+    margin: 0 0 22px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #475569;
+}
+
+.mp-onboard-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mp-field label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #1e293b;
+}
+
+.mp-field .req {
+    color: #ef4444;
+}
+
+.mp-field input,
+.mp-field textarea {
+    width: 100%;
+    padding: 10px 13px;
+    border: 1.5px solid #dce1eb;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    color: #1e293b;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mp-field input:focus,
+.mp-field textarea:focus {
+    border-color: #f95522;
+    box-shadow: 0 0 0 3px rgba(249, 85, 34, 0.12);
+}
+
+.mp-field-error {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #dc2626;
+}
+
+.mp-onboard-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.mp-btn-back {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.mp-btn-back:hover {
+    color: #1e293b;
+}
+
+.mp-btn-activate {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    background: linear-gradient(90deg, #ff7a1a 0%, #f54818 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(245, 72, 24, 0.25);
+}
+
+.mp-btn-activate:hover {
+    filter: brightness(1.04);
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+@media (max-width: 1080px) {
+    .mv-hero-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mv-hero-side {
+        flex-direction: row;
+    }
+
+    .mv-quick-cats {
+        grid-template-columns: repeat(5, 1fr);
+        row-gap: 16px;
+    }
+
+    .mv-flash-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .mv-bestseller-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .mv-bestseller-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .mv-feat-cats-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .mv-footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .mv-mainbar-inner {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .mv-search {
+        order: 3;
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .mv-hero-side {
+        flex-direction: column;
+    }
+
+    .mv-flash-grid,
+    .mv-bestseller-grid,
+    .mv-feat-cats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .mv-footer-grid {
+        grid-template-columns: 1fr;
+    }
+}

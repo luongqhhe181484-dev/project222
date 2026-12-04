@@ -1,9 +1,14 @@
-CREATE DATABASE CloneEbayDB;
+IF DB_ID('CloneEbayDB') IS NULL
+BEGIN
+    CREATE DATABASE CloneEbayDB;
+END
 GO
 
 USE CloneEbayDB;
 GO
 
+IF OBJECT_ID(N'[User]', N'U') IS NULL
+BEGIN
 CREATE TABLE [User] (
     [id] INT IDENTITY(1,1) PRIMARY KEY,
     [username] NVARCHAR(100),
@@ -153,14 +158,93 @@ CREATE TABLE [Store] (
     [description] NVARCHAR(MAX),
     [bannerImageURL] NVARCHAR(MAX)
 );
+END
 GO
 
 -- Các Index hỗ trợ Dashboard tải nhanh khi Seller có hàng trăm sản phẩm & đơn hàng
-CREATE INDEX IX_Product_SellerId ON [Product]([sellerId]);
-CREATE INDEX IX_Inventory_ProductId ON [Inventory]([productId]);
-CREATE INDEX IX_OrderItem_ProductId ON [OrderItem]([productId]);
-CREATE INDEX IX_OrderTable_OrderDate ON [OrderTable]([orderDate]);
-CREATE INDEX IX_Review_ProductId ON [Review]([productId]);
-CREATE INDEX IX_Coupon_ProductId ON [Coupon]([productId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Product_SellerId')
+    CREATE INDEX IX_Product_SellerId ON [Product]([sellerId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Inventory_ProductId')
+    CREATE INDEX IX_Inventory_ProductId ON [Inventory]([productId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_OrderItem_ProductId')
+    CREATE INDEX IX_OrderItem_ProductId ON [OrderItem]([productId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_OrderTable_OrderDate')
+    CREATE INDEX IX_OrderTable_OrderDate ON [OrderTable]([orderDate]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Review_ProductId')
+    CREATE INDEX IX_Review_ProductId ON [Review]([productId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Coupon_ProductId')
+    CREATE INDEX IX_Coupon_ProductId ON [Coupon]([productId]);
 GO
 
+-- Seed danh mục mặc định nếu chưa có
+IF NOT EXISTS (SELECT 1 FROM [Category])
+BEGIN
+    INSERT INTO [Category] ([name]) VALUES
+    (N'Điện thoại - Tablet'),
+    (N'Laptop - PC'),
+    (N'Điện tử - Điện lạnh'),
+    (N'Gia dụng - Nhà cửa'),
+    (N'Thời trang - Phụ kiện');
+END
+GO
+
+
+-- ============================================================================
+-- SEED TÀI KHOẢN MẪU (Mật khẩu gốc: Password@123 - Đã Hash chuẩn PBKDF2-SHA512)
+-- ============================================================================
+IF NOT EXISTS (SELECT 1 FROM [User] WHERE [email] = N'seller@sellerhub.vn')
+BEGIN
+    INSERT INTO [User] ([username], [email], [password], [role], [avatarURL])
+    VALUES (
+        N'nguyenseller',
+        N'seller@sellerhub.vn',
+        N'AQAAAAIAAYagAAAAEOCy9ikJQgFhEm6Q9Y8ES3/49rPGDpBBsD5lLZ0K8xt/LaMx15R3HMyM3a5wUqWadw==',
+        N'VerifiedSeller',
+        NULL
+    );
+
+    DECLARE @SellerId INT = SCOPE_IDENTITY();
+
+    INSERT INTO [Address] ([userId], [fullName], [phone], [street], [city], [state], [country], [isDefault])
+    VALUES (@SellerId, N'Nguyễn Seller', N'0901234567', N'123 Đường Cầu Giấy', N'Hà Nội', N'Hà Nội', N'Việt Nam', 1);
+
+    INSERT INTO [Store] ([sellerId], [storeName], [description], [bannerImageURL])
+    VALUES (@SellerId, N'Nguyễn Seller Official', N'Gian hàng chính hãng trên SellerHub', NULL);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [User] WHERE [email] = N'buyer@sellerhub.vn')
+BEGIN
+    INSERT INTO [User] ([username], [email], [password], [role], [avatarURL])
+    VALUES (
+        N'khachhang01',
+        N'buyer@sellerhub.vn',
+        N'AQAAAAIAAYagAAAAEFolztQWwj8py132DK06AMM3/6RGLUqW0+ute1FAPeG3fDYDC/T0WEohKXsnJxnTrw==',
+        N'Buyer',
+        NULL
+    );
+
+    DECLARE @BuyerId INT = SCOPE_IDENTITY();
+
+    INSERT INTO [Address] ([userId], [fullName], [phone], [street], [city], [state], [country], [isDefault])
+    VALUES (@BuyerId, N'Trần Minh Khách', N'0987654321', N'45 Nguyễn Huệ', N'TP. Hồ Chí Minh', N'TP. Hồ Chí Minh', N'Việt Nam', 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [User] WHERE [email] = N'admin@sellerhub.vn')
+BEGIN
+    INSERT INTO [User] ([username], [email], [password], [role], [avatarURL])
+    VALUES (
+        N'admin',
+        N'admin@sellerhub.vn',
+        N'AQAAAAIAAYagAAAAEGHmYXt9YauNKmsSy9sP6wy9Bj7xyMbT1ctTl8Pk/yH/mlGvDPG25MCiMidJ6xzWxw==',
+        N'Admin',
+        NULL
+    );
+
+    DECLARE @AdminId INT = SCOPE_IDENTITY();
+
+    INSERT INTO [Address] ([userId], [fullName], [phone], [street], [city], [state], [country], [isDefault])
+    VALUES (@AdminId, N'Quản Trị Hệ Thống', N'0912345678', N'01 Tràng Tiền', N'Hà Nội', N'Hà Nội', N'Việt Nam', 1);
+END
+GO

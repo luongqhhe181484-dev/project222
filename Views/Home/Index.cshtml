@@ -1,0 +1,773 @@
+@using System.Security.Claims
+@model IReadOnlyList<SellerPlatform.Models.Product>
+@{
+    Layout = null;
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var userRole = User.FindFirstValue(ClaimTypes.Role) ?? "Buyer";
+    var isVerifiedSeller = userRole.Equals("VerifiedSeller", StringComparison.OrdinalIgnoreCase)
+                           || userRole.Equals("Seller", StringComparison.OrdinalIgnoreCase);
+    var userName = User.FindFirstValue("Username") ?? User.Identity?.Name ?? "Khách hàng";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAVIO - Mua sắm thông minh – Giá tốt mỗi ngày</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/marketplace.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- =====================================================================
+         1. HEADER SÀN MAVIO (Topbar có Kênh người bán + Thanh tìm kiếm + Menu)
+         ===================================================================== -->
+    <header class="mv-header">
+        <!-- Thanh cam đậm trên cùng -->
+        <div class="mv-topbar">
+            <div class="mv-container mv-topbar-inner">
+                <div class="mv-topbar-promo">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2h2.38a2 2 0 0 1 1.66.89l2.62 3.93a2 2 0 0 1 .34 1.11V17a2 2 0 0 1-2 2h-1.17a3 3 0 0 1-5.66 0H9.83a3 3 0 0 1-5.66 0H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm13 4v4h4.46l-1.93-2.9A.5.5 0 0 0 18.12 10H16V9Z" />
+                    </svg>
+                    <span>Miễn phí vận chuyển cho đơn từ 99K</span>
+                </div>
+
+                <div class="mv-topbar-links">
+                    <!-- MỤC KÊNH NGƯỜI BÁN: Click chuyển sang Đăng ký Kênh bán hàng (hoặc Seller Center nếu đã mở Shop) -->
+                    <div class="mv-seller-menu">
+                        <a class="mv-toplink mv-toplink--seller" asp-controller="Account" asp-action="RegisterSeller">
+                            <span>Kênh người bán</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6" /></svg>
+                        </a>
+                        <div class="mv-seller-dropdown">
+                            @if (isVerifiedSeller)
+                            {
+                                <a asp-controller="Dashboard" asp-action="Index">Vào SellerHub (Quản lý Shop)</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="RegisterSeller">Đăng ký Kênh bán hàng</a>
+                            }
+                            <a asp-controller="Account" asp-action="SwitchToSeller">Chuyển sang chế độ Bán hàng</a>
+                        </div>
+                    </div>
+
+                    <span class="mv-sep">|</span>
+                    <a class="mv-toplink" href="#footer-support">
+                        <span>Hỗ trợ</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6" /></svg>
+                    </a>
+
+                    <span class="mv-sep">|</span>
+                    <a class="mv-toplink" href="#flash-sale">
+                        <span>Theo dõi đơn hàng</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6" /></svg>
+                    </a>
+
+                    <div class="mv-auth-zone">
+                        <svg class="mv-user-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z" />
+                        </svg>
+                        @if (isAuthenticated)
+                        {
+                            <span class="mv-auth-name">@userName</span>
+                            <span class="mv-sep">|</span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="mv-logout-form">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="mv-logout-btn">Đăng xuất</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="mv-toplink" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                            <span class="mv-sep">|</span>
+                            <a class="mv-toplink" asp-controller="Account" asp-action="RegisterSeller">Đăng ký</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thanh Logo MAVIO + Ô Tìm Kiếm + Giỏ Hàng -->
+        <div class="mv-mainbar">
+            <div class="mv-container mv-mainbar-inner">
+                <a class="mv-brand" asp-controller="Home" asp-action="Index">
+                    <span class="mv-bag-logo" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M16 15V12a8 8 0 0 1 16 0v3" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" />
+                            <path d="M9 15h30l2.5 25a4 4 0 0 1-4 4H10.5a4 4 0 0 1-4-4L9 15Z" fill="#FFFFFF" />
+                            <path d="M15.5 35V22l8.5 8.5L32.5 22v13" stroke="#FF570A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span class="mv-brand-copy">
+                        <span class="mv-brand-name">MAVIO</span>
+                        <span class="mv-brand-tagline">Mua sắm thông minh – Giá tốt mỗi ngày.</span>
+                    </span>
+                </a>
+
+                <form asp-controller="Home" asp-action="Index" method="get" class="mv-search">
+                    <input type="text"
+                           name="q"
+                           value="@ViewBag.SearchQuery"
+                           placeholder="Tìm kiếm sản phẩm, danh mục..." />
+                    <button type="submit" class="mv-search-btn" aria-label="Tìm kiếm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                            <circle cx="11" cy="11" r="7.5" />
+                            <path d="m20 20-3.8-3.8" />
+                        </svg>
+                    </button>
+                </form>
+
+                <a href="#best-sellers" class="mv-cart">
+                    <span class="mv-cart-icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM2.2 3a1 1 0 0 0 0 2h1.54l2.48 9.93A2 2 0 0 0 8.16 16.5h9.68a2 2 0 0 0 1.93-1.48l1.98-7.4A1 1 0 0 0 20.78 6H6.03l-.5-2.01A1 1 0 0 0 4.56 3H2.2Z" />
+                        </svg>
+                        <span class="mv-cart-badge">0</span>
+                    </span>
+                    <span class="mv-cart-text">Giỏ hàng</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Thanh điều hướng trắng dưới Header -->
+        <div class="mv-subnav">
+            <div class="mv-container mv-subnav-inner">
+                <a href="#featured-categories" class="mv-cat-trigger">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span>Danh mục sản phẩm</span>
+                    <svg class="mv-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6" /></svg>
+                </a>
+
+                <nav class="mv-subnav-links" aria-label="Menu mua sắm">
+                    <a href="#" class="mv-sublink is-active">
+                        <svg viewBox="0 0 24 24" fill="#FF4D00"><path d="M12 3 3 10.5h2.5V20h5v-5.5h3V20h5v-9.5H21L12 3Z" /></svg>
+                        <span>Trang chủ</span>
+                    </a>
+                    <a href="#flash-sale" class="mv-sublink">
+                        <svg viewBox="0 0 24 24" fill="#FFB800"><path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z" /></svg>
+                        <span>Flash Sale</span>
+                    </a>
+                    <a href="#promo-bottom" class="mv-sublink">
+                        <svg viewBox="0 0 24 24" fill="#FF6B00"><path d="M20 7h-2.18A3 3 0 0 0 15 3c-1.3 0-2.4.84-2.82 2h-.36C11.4 3.84 10.3 3 9 3a3 3 0 0 0-2.82 4H4a2 2 0 0 0-2 2v2h20V9a2 2 0 0 0-2-2Zm-9 14H4v-8h7v8Zm9 0h-7v-8h7v8Z" /></svg>
+                        <span>Ưu đãi</span>
+                    </a>
+                    <a href="#best-sellers" class="mv-sublink">
+                        <svg viewBox="0 0 24 24" fill="#FFA000"><path d="m3 18 2-11 5 4 2-6 2 6 5-4 2 11H3Zm0 2h18v2H3v-2Z" /></svg>
+                        <span>Top Bán Chạy</span>
+                    </a>
+                    <a href="#promo-bottom" class="mv-sublink">
+                        <svg viewBox="0 0 24 24" fill="#FF5722"><path d="M20 6H4a2 2 0 0 0-2 2v2.5a2 2 0 0 1 0 3V16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2.5a2 2 0 0 1 0-3V8a2 2 0 0 0-2-2Zm-9 9H9v-2h2v2Zm0-4H9V9h2v2Zm4 4h-2v-2h2v2Zm0-4h-2V9h2v2Z" /></svg>
+                        <span>Voucher</span>
+                    </a>
+                    <a asp-controller="Account" asp-action="RegisterSeller" class="mv-sublink">
+                        <svg viewBox="0 0 24 24" fill="#FF5722"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 4v2h10V8H7Zm0 4v2h10v-2H7Zm0 4v2h6v-2H7Z" /></svg>
+                        <span>Tin tức</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="mv-main">
+        <div class="mv-container">
+
+            <!-- =====================================================================
+                 2. KHU VỰC BANNER CHÍNH (Trái: Săn Deal Cực Hot | Phải: 2 thẻ Promo)
+                 ===================================================================== -->
+            <section class="mv-hero-grid">
+                <div class="mv-hero-main">
+                    <button type="button" class="mv-hero-arrow mv-hero-arrow--prev" aria-label="Slide trước">&lsaquo;</button>
+
+                    <div class="mv-hero-copy">
+                        <div class="mv-hero-mini-brand">
+                            <span class="mv-mini-bag">M</span>
+                            <span>MAVIO</span>
+                        </div>
+                        <h1 class="mv-hero-headline">SĂN DEAL CỰC HOT</h1>
+                        <div class="mv-hero-ribbon">GIÁ TỐT MỖI NGÀY</div>
+                        <a href="#flash-sale" class="mv-pill-yellow">Mua ngay &rsaquo;</a>
+                    </div>
+
+                    <div class="mv-hero-dots" aria-hidden="true">
+                        <span></span><span></span><span class="is-active"></span><span></span><span></span>
+                    </div>
+                </div>
+
+                <div class="mv-hero-side">
+                    <!-- Thẻ phải trên: FLASH SALE Giảm đến 50% -->
+                    <a href="#flash-sale" class="mv-side-card mv-side-card--flash">
+                        <div class="mv-side-info">
+                            <div class="mv-side-title-row">
+                                <span class="mv-bolt">⚡</span>
+                                <span class="mv-side-title">FLASH SALE</span>
+                            </div>
+                            <div class="mv-side-sub">Giảm đến <strong>50%</strong></div>
+                            <span class="mv-pill-yellow mv-pill-yellow--sm">Săn ngay &rsaquo;</span>
+                        </div>
+                        <svg class="mv-side-art" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                            <circle cx="52" cy="54" r="32" fill="#DC2626" />
+                            <circle cx="52" cy="54" r="26" fill="#FFFBEB" />
+                            <path d="M52 36v18l11 8" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M26 24 38 14M78 24 66 14" stroke="#FBBF24" stroke-width="6" stroke-linecap="round" />
+                            <circle cx="52" cy="54" r="3.5" fill="#DC2626" />
+                        </svg>
+                    </a>
+
+                    <!-- Thẻ phải dưới: VOUCHER GIẢM 50K -->
+                    <a href="#promo-bottom" class="mv-side-card mv-side-card--voucher">
+                        <div class="mv-side-info">
+                            <div class="mv-side-title">VOUCHER</div>
+                            <div class="mv-side-sub">GIẢM <strong>50K</strong></div>
+                            <span class="mv-pill-yellow mv-pill-yellow--sm">Lấy ngay &rsaquo;</span>
+                        </div>
+                        <svg class="mv-side-art" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                            <g transform="rotate(-14 48 48)">
+                                <rect x="14" y="26" width="68" height="42" rx="6" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5" />
+                                <rect x="20" y="32" width="56" height="30" rx="4" stroke="#D97706" stroke-dasharray="3 3" stroke-width="1.5" />
+                                <text x="48" y="53" text-anchor="middle" fill="#B91C1C" font-weight="900" font-size="18" font-family="sans-serif">50K</text>
+                            </g>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                 3. DẢI 10 DANH MỤC ICON NHANH
+                 ===================================================================== -->
+            <section class="mv-quick-cats">
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#EFF6FF">
+                        <svg viewBox="0 0 48 48" fill="none"><rect x="14" y="6" width="20" height="36" rx="4" fill="#3B82F6" /><rect x="16.5" y="10" width="15" height="26" rx="1.5" fill="#DBEAFE" /><circle cx="24" cy="39" r="1.5" fill="#FFFFFF" /></svg>
+                    </span>
+                    <span>Điện thoại<br />- Tablet</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#EEF2FF">
+                        <svg viewBox="0 0 48 48" fill="none"><rect x="9" y="11" width="30" height="20" rx="2.5" fill="#1E293B" /><rect x="11.5" y="13.5" width="25" height="15" fill="#60A5FA" /><path d="M5 33h38l-3 4H8l-3-4Z" fill="#94A3B8" /></svg>
+                    </span>
+                    <span>Laptop<br />- PC</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#F0F9FF">
+                        <svg viewBox="0 0 48 48" fill="none"><rect x="11" y="7" width="26" height="34" rx="3" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" /><circle cx="24" cy="26" r="8" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5" /><circle cx="17" cy="12" r="1.5" fill="#64748B" /><circle cx="22" cy="12" r="1.5" fill="#64748B" /></svg>
+                    </span>
+                    <span>Điện tử<br />- Điện lạnh</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#FFF7ED">
+                        <svg viewBox="0 0 48 48" fill="none"><path d="M12 20h24v13a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7V20Z" fill="#EA580C" /><path d="M10 18h28a2 2 0 0 1 0 4H10a2 2 0 0 1 0-4Z" fill="#FB923C" /><path d="M20 14h8" stroke="#9A3412" stroke-width="3" stroke-linecap="round" /></svg>
+                    </span>
+                    <span>Gia dụng<br />- Nhà cửa</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#FEF2F2">
+                        <svg viewBox="0 0 48 48" fill="none"><path d="m16 10 8 4 8-4 7 6-4 7-4-2v17H17V21l-4 2-4-7 7-6Z" fill="#EF4444" /></svg>
+                    </span>
+                    <span>Thời trang<br />- Phụ kiện</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#FDF2F8">
+                        <svg viewBox="0 0 48 48" fill="none"><rect x="19" y="22" width="10" height="18" rx="2" fill="#F43F5E" /><rect x="20.5" y="12" width="7" height="10" rx="2" fill="#FB7185" /><path d="M20.5 14 27.5 10v12h-7V14Z" fill="#E11D48" /></svg>
+                    </span>
+                    <span>Mỹ phẩm<br />- Làm đẹp</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#F8FAFC">
+                        <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="14" fill="#FFFFFF" stroke="#334155" stroke-width="2.2" /><polygon points="24,17 29,21 27,27 21,27 19,21" fill="#1E293B" /></svg>
+                    </span>
+                    <span>Thể thao<br />- Du lịch</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#FEF3C7">
+                        <svg viewBox="0 0 48 48" fill="none"><circle cx="16" cy="15" r="4.5" fill="#D97706" /><circle cx="32" cy="15" r="4.5" fill="#D97706" /><circle cx="24" cy="25" r="11" fill="#F59E0B" /><ellipse cx="24" cy="28" rx="4.5" ry="3.5" fill="#FDE68A" /><circle cx="20.5" cy="23" r="1.5" fill="#1E293B" /><circle cx="27.5" cy="23" r="1.5" fill="#1E293B" /></svg>
+                    </span>
+                    <span>Mẹ &amp; Bé</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#ECFDF5">
+                        <svg viewBox="0 0 48 48" fill="none"><path d="M12 14h22a2 2 0 0 1 2 2v5H12a3 3 0 0 1 0-6Z" fill="#10B981" /><path d="M12 22h24v6H12a3 3 0 0 1 0-6Z" fill="#3B82F6" /><path d="M12 30h24v6H12a3 3 0 0 1 0-6Z" fill="#F59E0B" /></svg>
+                    </span>
+                    <span>Sách<br />- Văn phòng</span>
+                </a>
+                <a href="#featured-categories" class="mv-qcat-item">
+                    <span class="mv-qcat-icon" style="--bg:#FFF7ED">
+                        <svg viewBox="0 0 48 48" fill="none"><circle cx="18" cy="18" r="4.5" fill="#FF6B00" /><circle cx="30" cy="18" r="4.5" fill="#FF6B00" /><circle cx="18" cy="30" r="4.5" fill="#FF6B00" /><circle cx="30" cy="30" r="4.5" fill="#FF6B00" /></svg>
+                    </span>
+                    <span>Khác</span>
+                </a>
+            </section>
+
+            <!-- =====================================================================
+                 4. KHU VỰC FLASH SALE (Kèm đồng hồ đếm ngược thực tế)
+                 ===================================================================== -->
+            <section id="flash-sale" class="mv-flash-box">
+                <div class="mv-flash-header">
+                    <div class="mv-flash-left">
+                        <span class="mv-flash-title">
+                            <svg viewBox="0 0 24 24" fill="#FFE600"><path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z" /></svg>
+                            FLASH SALE
+                        </span>
+                        <div class="mv-countdown" aria-label="Thời gian còn lại">
+                            <span class="mv-countdown-label">Kết thúc sau:</span>
+                            <span class="mv-time-box" id="cdHours">01</span>
+                            <span class="mv-time-colon">:</span>
+                            <span class="mv-time-box" id="cdMinutes">12</span>
+                            <span class="mv-time-colon">:</span>
+                            <span class="mv-time-box" id="cdSeconds">30</span>
+                        </div>
+                    </div>
+                    <a href="#best-sellers" class="mv-view-all mv-view-all--light">Xem tất cả &rsaquo;</a>
+                </div>
+
+                <div class="mv-flash-body">
+                    <button type="button" class="mv-carousel-btn mv-carousel-btn--prev" aria-label="Trước">&lsaquo;</button>
+
+                    <div class="mv-flash-grid">
+                        <!-- SP 1 -->
+                        <article class="mv-pcard">
+                            <span class="mv-badge-discount">-50%</span>
+                            <div class="mv-pcard-img">
+                                <svg viewBox="0 0 120 120" fill="none">
+                                    <rect x="26" y="46" width="68" height="52" rx="18" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2.5" />
+                                    <path d="M26 66h68" stroke="#CBD5E1" stroke-width="2" />
+                                    <circle cx="45" cy="36" r="11" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" />
+                                    <rect x="41" y="42" width="7" height="16" rx="3.5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2" />
+                                    <circle cx="75" cy="36" r="11" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" />
+                                    <rect x="72" y="42" width="7" height="16" rx="3.5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2" />
+                                </svg>
+                            </div>
+                            <h3 class="mv-pcard-name">Tai nghe Bluetooth không dây</h3>
+                            <div class="mv-pcard-prices">
+                                <span class="mv-price-sale">499.000đ</span>
+                                <span class="mv-price-old">999.000đ</span>
+                            </div>
+                        </article>
+
+                        <!-- SP 2 -->
+                        <article class="mv-pcard">
+                            <span class="mv-badge-discount">-45%</span>
+                            <div class="mv-pcard-img">
+                                <svg viewBox="0 0 120 120" fill="none">
+                                    <rect x="44" y="14" width="32" height="92" rx="10" fill="#1E293B" />
+                                    <rect x="34" y="30" width="52" height="60" rx="13" fill="#0F172A" stroke="#475569" stroke-width="3" />
+                                    <circle cx="60" cy="60" r="16" stroke="#38BDF8" stroke-width="3" stroke-dasharray="60 20" />
+                                    <path d="M60 50v10l7 5" stroke="#F97316" stroke-width="3" stroke-linecap="round" />
+                                </svg>
+                            </div>
+                            <h3 class="mv-pcard-name">Đồng hồ thông minh MAVIO Watch</h3>
+                            <div class="mv-pcard-prices">
+                                <span class="mv-price-sale">1.090.000đ</span>
+                                <span class="mv-price-old">1.999.000đ</span>
+                            </div>
+                        </article>
+
+                        <!-- SP 3 -->
+                        <article class="mv-pcard">
+                            <span class="mv-badge-discount">-40%</span>
+                            <div class="mv-pcard-img">
+                                <svg viewBox="0 0 120 120" fill="none">
+                                    <path d="M34 26h52l6 68a10 10 0 0 1-10 10H38a10 10 0 0 1-10-10l6-68Z" fill="#1E293B" />
+                                    <path d="M30 60h60" stroke="#475569" stroke-width="2.5" />
+                                    <rect x="55" y="66" width="10" height="24" rx="5" fill="#64748B" />
+                                    <circle cx="60" cy="42" r="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2" />
+                                </svg>
+                            </div>
+                            <h3 class="mv-pcard-name">Nồi chiên không dầu 5.5L</h3>
+                            <div class="mv-pcard-prices">
+                                <span class="mv-price-sale">899.000đ</span>
+                                <span class="mv-price-old">1.499.000đ</span>
+                            </div>
+                        </article>
+
+                        <!-- SP 4 -->
+                        <article class="mv-pcard">
+                            <span class="mv-badge-discount">-35%</span>
+                            <div class="mv-pcard-img">
+                                <svg viewBox="0 0 120 120" fill="none">
+                                    <rect x="28" y="28" width="56" height="28" rx="12" fill="#334155" />
+                                    <rect x="80" y="32" width="12" height="20" rx="3" fill="#0F172A" />
+                                    <path d="M52 56h16l-5 44a6 6 0 0 1-12 0l1-44Z" fill="#1E293B" />
+                                </svg>
+                            </div>
+                            <h3 class="mv-pcard-name">Máy sấy tóc cao cấp</h3>
+                            <div class="mv-pcard-prices">
+                                <span class="mv-price-sale">389.000đ</span>
+                                <span class="mv-price-old">599.000đ</span>
+                            </div>
+                        </article>
+
+                        <!-- SP 5 -->
+                        <article class="mv-pcard">
+                            <span class="mv-badge-discount">-50%</span>
+                            <div class="mv-pcard-img">
+                                <svg viewBox="0 0 120 120" fill="none">
+                                    <rect x="36" y="18" width="48" height="84" rx="8" transform="rotate(10 60 60)" fill="#334155" stroke="#64748B" stroke-width="2.5" />
+                                    <circle cx="66" cy="34" r="2" fill="#38BDF8" />
+                                    <circle cx="71" cy="35" r="2" fill="#38BDF8" />
+                                    <circle cx="76" cy="36" r="2" fill="#38BDF8" />
+                                </svg>
+                            </div>
+                            <h3 class="mv-pcard-name">Pin dự phòng 20000mAh</h3>
+                            <div class="mv-pcard-prices">
+                                <span class="mv-price-sale">299.000đ</span>
+                                <span class="mv-price-old">599.000đ</span>
+                            </div>
+                        </article>
+
+                        <!-- SP 6 -->
+                        <article class="mv-pcard">
+                            <span class="mv-badge-discount">-38%</span>
+                            <div class="mv-pcard-img">
+                                <svg viewBox="0 0 120 120" fill="none">
+                                    <line x1="76" y1="22" x2="46" y2="92" stroke="#64748B" stroke-width="6" stroke-linecap="round" />
+                                    <rect x="64" y="20" width="20" height="28" rx="6" transform="rotate(22 74 34)" fill="#DC2626" />
+                                    <rect x="30" y="88" width="32" height="10" rx="4" fill="#1E293B" />
+                                </svg>
+                            </div>
+                            <h3 class="mv-pcard-name">Máy hút bụi cầm tay</h3>
+                            <div class="mv-pcard-prices">
+                                <span class="mv-price-sale">690.000đ</span>
+                                <span class="mv-price-old">1.090.000đ</span>
+                            </div>
+                        </article>
+                    </div>
+
+                    <button type="button" class="mv-carousel-btn mv-carousel-btn--next" aria-label="Tiếp">&rsaquo;</button>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                 5. SẢN PHẨM BÁN CHẠY (Kết hợp dữ liệu thật trong DB nếu có + SP mẫu)
+                 ===================================================================== -->
+            <section id="best-sellers" class="mv-section-card">
+                <div class="mv-section-header">
+                    <h2 class="mv-section-title">
+                        <svg viewBox="0 0 24 24" fill="#FF6B00"><path d="m3 18 2-11 5 4 2-6 2 6 5-4 2 11H3Zm0 2h18v2H3v-2Z" /></svg>
+                        <span>SẢN PHẨM BÁN CHẠY</span>
+                    </h2>
+                    <a href="#featured-categories" class="mv-view-all">Xem tất cả &rsaquo;</a>
+                </div>
+
+                <div class="mv-bestseller-layout">
+                    <!-- Banner dọc bên trái: SIÊU SALE THÁNG NÀY -->
+                    <div class="mv-bestseller-banner">
+                        <div class="mv-hero-mini-brand">
+                            <span class="mv-mini-bag">M</span>
+                            <span>MAVIO</span>
+                        </div>
+                        <h3>SIÊU SALE<br />THÁNG NÀY</h3>
+                        <div class="mv-sale70-tag">Giảm đến <strong>70%</strong></div>
+                        <a href="#flash-sale" class="mv-pill-yellow mv-pill-yellow--sm">Mua ngay &rsaquo;</a>
+                    </div>
+
+                    <!-- Lưới 5 sản phẩm bán chạy -->
+                    <div class="mv-bestseller-grid">
+                        @if (Model.Count > 0)
+                        {
+                            @foreach (var product in Model.Take(5))
+                            {
+                                var price = product.Price ?? 0;
+                                var oldPrice = price > 0 ? price * 1.25m : 0;
+                                <article class="mv-pcard mv-pcard--bordered">
+                                    <span class="mv-badge-hot">Bán chạy</span>
+                                    <div class="mv-pcard-img">
+                                        @if (!string.IsNullOrWhiteSpace(product.Images))
+                                        {
+                                            <img src="@product.Images" alt="@product.Title" />
+                                        }
+                                        else
+                                        {
+                                            <svg viewBox="0 0 120 120" fill="none"><rect x="24" y="24" width="72" height="72" rx="14" fill="#FFF7ED" stroke="#FDBA74" stroke-width="2" /><path d="M42 52h36M42 66h24" stroke="#EA580C" stroke-width="4" stroke-linecap="round" /></svg>
+                                        }
+                                    </div>
+                                    <h3 class="mv-pcard-name">@product.Title</h3>
+                                    <div class="mv-price-stack">
+                                        <span class="mv-price-sale">@price.ToString("N0")đ</span>
+                                        @if (oldPrice > 0)
+                                        {
+                                            <span class="mv-price-old">@oldPrice.ToString("N0")đ</span>
+                                        }
+                                    </div>
+                                    <div class="mv-rating">
+                                        <span class="mv-stars">★★★★★</span>
+                                        <span class="mv-rcount">(128)</span>
+                                    </div>
+                                </article>
+                            }
+                        }
+                        else
+                        {
+                            <!-- 5 thẻ chuẩn mẫu MAVIO khi CSDL chưa đăng sản phẩm -->
+                            <article class="mv-pcard mv-pcard--bordered">
+                                <span class="mv-badge-hot">Bán chạy</span>
+                                <div class="mv-pcard-img">
+                                    <svg viewBox="0 0 120 120" fill="none">
+                                        <rect x="28" y="48" width="64" height="48" rx="16" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2.5" />
+                                        <circle cx="46" cy="36" r="10" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" />
+                                        <circle cx="74" cy="36" r="10" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" />
+                                    </svg>
+                                </div>
+                                <h3 class="mv-pcard-name">Tai nghe AirPods Pro thế hệ 2</h3>
+                                <div class="mv-price-stack">
+                                    <span class="mv-price-sale">2.990.000đ</span>
+                                    <span class="mv-price-old">4.990.000đ</span>
+                                </div>
+                                <div class="mv-rating"><span class="mv-stars">★★★★★</span><span class="mv-rcount">(1.2k)</span></div>
+                            </article>
+
+                            <article class="mv-pcard mv-pcard--bordered">
+                                <span class="mv-badge-hot">Bán chạy</span>
+                                <div class="mv-pcard-img">
+                                    <svg viewBox="0 0 120 120" fill="none">
+                                        <rect x="22" y="28" width="76" height="50" rx="5" fill="#1E293B" />
+                                        <rect x="26" y="32" width="68" height="42" rx="2" fill="#3B82F6" />
+                                        <path d="M12 80h96l-7 8H19l-7-8Z" fill="#94A3B8" />
+                                    </svg>
+                                </div>
+                                <h3 class="mv-pcard-name">Laptop mỏng nhẹ MAVIO Pro 14"</h3>
+                                <div class="mv-price-stack">
+                                    <span class="mv-price-sale">9.990.000đ</span>
+                                    <span class="mv-price-old">12.990.000đ</span>
+                                </div>
+                                <div class="mv-rating"><span class="mv-stars">★★★★★</span><span class="mv-rcount">(856)</span></div>
+                            </article>
+
+                            <article class="mv-pcard mv-pcard--bordered">
+                                <span class="mv-badge-hot">Bán chạy</span>
+                                <div class="mv-pcard-img">
+                                    <svg viewBox="0 0 120 120" fill="none">
+                                        <rect x="28" y="18" width="34" height="84" rx="7" fill="#BFDBFE" stroke="#60A5FA" stroke-width="2" />
+                                        <circle cx="36" cy="27" r="3" fill="#1E3A8A" />
+                                        <circle cx="36" cy="35" r="3" fill="#1E3A8A" />
+                                        <rect x="56" y="18" width="36" height="84" rx="7" fill="#2563EB" stroke="#1D4ED8" stroke-width="2" />
+                                    </svg>
+                                </div>
+                                <h3 class="mv-pcard-name">Điện thoại MAVIO S25</h3>
+                                <div class="mv-price-stack">
+                                    <span class="mv-price-sale">7.990.000đ</span>
+                                    <span class="mv-price-old">10.990.000đ</span>
+                                </div>
+                                <div class="mv-rating"><span class="mv-stars">★★★★★</span><span class="mv-rcount">(2.1k)</span></div>
+                            </article>
+
+                            <article class="mv-pcard mv-pcard--bordered">
+                                <span class="mv-badge-hot">Bán chạy</span>
+                                <div class="mv-pcard-img">
+                                    <svg viewBox="0 0 120 120" fill="none">
+                                        <rect x="44" y="14" width="32" height="92" rx="10" fill="#7F1D1D" />
+                                        <rect x="34" y="30" width="52" height="60" rx="13" fill="#1E293B" stroke="#991B1B" stroke-width="3" />
+                                        <circle cx="60" cy="60" r="15" stroke="#FB923C" stroke-width="3" />
+                                    </svg>
+                                </div>
+                                <h3 class="mv-pcard-name">Đồng hồ thông minh MAVIO Watch</h3>
+                                <div class="mv-price-stack">
+                                    <span class="mv-price-sale">1.290.000đ</span>
+                                    <span class="mv-price-old">1.990.000đ</span>
+                                </div>
+                                <div class="mv-rating"><span class="mv-stars">★★★★★</span><span class="mv-rcount">(723)</span></div>
+                            </article>
+
+                            <article class="mv-pcard mv-pcard--bordered">
+                                <span class="mv-badge-hot">Bán chạy</span>
+                                <div class="mv-pcard-img">
+                                    <svg viewBox="0 0 120 120" fill="none">
+                                        <rect x="52" y="20" width="34" height="46" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" />
+                                        <rect x="50" y="66" width="38" height="34" rx="6" fill="#1E293B" />
+                                        <rect x="26" y="54" width="18" height="32" rx="3" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2" />
+                                    </svg>
+                                </div>
+                                <h3 class="mv-pcard-name">Máy xay sinh tố đa năng</h3>
+                                <div class="mv-price-stack">
+                                    <span class="mv-price-sale">599.000đ</span>
+                                    <span class="mv-price-old">799.000đ</span>
+                                </div>
+                                <div class="mv-rating"><span class="mv-stars">★★★★★</span><span class="mv-rcount">(621)</span></div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                 6. DANH MỤC NỔI BẬT (8 thẻ lớn)
+                 ===================================================================== -->
+            <section id="featured-categories" class="mv-section-card">
+                <div class="mv-section-header">
+                    <h2 class="mv-section-title">
+                        <svg viewBox="0 0 24 24" fill="#FF6B00">
+                            <rect x="3" y="3" width="8" height="8" rx="2" />
+                            <rect x="13" y="3" width="8" height="8" rx="2" />
+                            <rect x="3" y="13" width="8" height="8" rx="2" />
+                            <rect x="13" y="13" width="8" height="8" rx="2" />
+                        </svg>
+                        <span>DANH MỤC NỔI BẬT</span>
+                    </h2>
+                    <a href="#" class="mv-view-all">Xem tất cả &rsaquo;</a>
+                </div>
+
+                <div class="mv-feat-cats-grid">
+                    <a href="#" class="mv-fcat-card" style="--fbg:#EFF6FF">
+                        <svg viewBox="0 0 64 64" fill="none"><rect x="16" y="10" width="20" height="42" rx="4" fill="#2563EB" /><rect x="30" y="14" width="18" height="38" rx="4" fill="#60A5FA" /></svg>
+                        <span>Điện thoại<br />- Tablet</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#EEF2FF">
+                        <svg viewBox="0 0 64 64" fill="none"><rect x="12" y="16" width="40" height="26" rx="3" fill="#1E293B" /><rect x="15" y="19" width="34" height="20" fill="#3B82F6" /><path d="M6 44h52l-4 5H10l-4-5Z" fill="#94A3B8" /></svg>
+                        <span>Laptop - PC</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#F1F5F9">
+                        <svg viewBox="0 0 64 64" fill="none"><rect x="12" y="14" width="20" height="38" rx="3" fill="#1E293B" /><circle cx="22" cy="35" r="6" fill="#38BDF8" /><rect x="35" y="18" width="17" height="34" rx="3" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2" /></svg>
+                        <span>Điện tử<br />- Điện lạnh</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#FFF7ED">
+                        <svg viewBox="0 0 64 64" fill="none"><ellipse cx="26" cy="38" rx="14" ry="10" fill="#FDBA74" /><path d="M12 36h28v6a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10v-6Z" fill="#93C5FD" /><rect x="38" y="26" width="14" height="24" rx="4" fill="#CBD5E1" /></svg>
+                        <span>Gia dụng<br />- Nhà cửa</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#FEF2F2">
+                        <svg viewBox="0 0 64 64" fill="none"><path d="m22 14 10 5 10-5 10 9-6 9-5-3v23H23V29l-5 3-6-9 10-9Z" fill="#F97316" /><rect x="28" y="18" width="8" height="34" fill="#1E293B" /></svg>
+                        <span>Thời trang<br />- Phụ kiện</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#FDF2F8">
+                        <svg viewBox="0 0 64 64" fill="none"><rect x="16" y="26" width="14" height="24" rx="3" fill="#F9A8D4" /><rect x="19" y="18" width="8" height="8" rx="2" fill="#F472B6" /><rect x="35" y="30" width="13" height="20" rx="3" fill="#FB7185" /><path d="M37 20h9v10h-9z" fill="#E11D48" /></svg>
+                        <span>Mỹ phẩm<br />- Làm đẹp</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#FFFBEB">
+                        <svg viewBox="0 0 64 64" fill="none"><circle cx="22" cy="18" r="6" fill="#D97706" /><circle cx="42" cy="18" r="6" fill="#D97706" /><circle cx="32" cy="30" r="13" fill="#F59E0B" /><circle cx="32" cy="46" r="11" fill="#FBBF24" /></svg>
+                        <span>Thể thao<br />- Du lịch</span>
+                    </a>
+                    <a href="#" class="mv-fcat-card" style="--fbg:#FEF3C7">
+                        <svg viewBox="0 0 64 64" fill="none"><circle cx="22" cy="20" r="6" fill="#B45309" /><circle cx="42" cy="20" r="6" fill="#B45309" /><circle cx="32" cy="34" r="15" fill="#F59E0B" /><ellipse cx="32" cy="38" rx="6" ry="4.5" fill="#FEF3C7" /></svg>
+                        <span>Mẹ &amp; Bé</span>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- =====================================================================
+             7. DẢI BANNER CAM KẾT & VOUCHER 50K CUỐI TRANG
+             ===================================================================== -->
+        <section id="promo-bottom" class="mv-bottom-strip">
+            <div class="mv-container mv-bottom-strip-inner">
+                <div class="mv-voucher-callout">
+                    <span class="mv-ticket-50k">50K</span>
+                    <div class="mv-voucher-copy">
+                        <span>VOUCHER</span>
+                        <strong>GIẢM ĐẾN <em>50K</em></strong>
+                    </div>
+                </div>
+
+                <div class="mv-perks">
+                    <div class="mv-perk-item">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2h2.38a2 2 0 0 1 1.66.89l2.62 3.93a2 2 0 0 1 .34 1.11V17a2 2 0 0 1-2 2h-1.17a3 3 0 0 1-5.66 0H9.83a3 3 0 0 1-5.66 0H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /></svg>
+                        <span>Miễn phí<br />vận chuyển</span>
+                    </div>
+                    <div class="mv-perk-sep"></div>
+                    <div class="mv-perk-item">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.25 4 6v5.76c0 5 3.33 9.22 8 10.46 4.67-1.24 8-5.46 8-10.46V6l-8-3.75Zm-1.1 13.3-3.2-3.2 1.4-1.4 1.8 1.8 4.2-4.2 1.4 1.4-5.6 5.6Z" /></svg>
+                        <span>Đảm bảo<br />chất lượng</span>
+                    </div>
+                    <div class="mv-perk-sep"></div>
+                    <div class="mv-perk-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></svg>
+                        <span>Hỗ trợ<br />24/7</span>
+                    </div>
+                </div>
+
+                <div class="mv-bottom-cta">
+                    <a href="#best-sellers" class="mv-pill-yellow">Mua sắm ngay &rsaquo;</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         8. FOOTER TRẮNG SÀN MAVIO
+         ===================================================================== -->
+    <footer id="footer-support" class="mv-footer">
+        <div class="mv-container mv-footer-grid">
+            <div class="mv-footer-brand">
+                <a class="mv-brand mv-brand--footer" asp-controller="Home" asp-action="Index">
+                    <span class="mv-bag-logo mv-bag-logo--red" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M16 15V12a8 8 0 0 1 16 0v3" stroke="#EE3A08" stroke-width="3.6" stroke-linecap="round" />
+                            <path d="M9 15h30l2.5 25a4 4 0 0 1-4 4H10.5a4 4 0 0 1-4-4L9 15Z" fill="#EE3A08" />
+                            <path d="M15.5 35V22l8.5 8.5L32.5 22v13" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span class="mv-brand-copy">
+                        <span class="mv-brand-name">MAVIO</span>
+                        <span class="mv-brand-tagline">Mua sắm thông minh – Giá tốt mỗi ngày.</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="mv-footer-col">
+                <h4>Hỗ trợ khách hàng</h4>
+                <ul>
+                    <li><a href="#">Trung tâm trợ giúp</a></li>
+                    <li><a href="#">Chính sách mua hàng</a></li>
+                    <li><a href="#">Chính sách bảo hành</a></li>
+                </ul>
+            </div>
+
+            <div class="mv-footer-col">
+                <h4>Về MAVIO</h4>
+                <ul>
+                    <li><a href="#">Giới thiệu</a></li>
+                    <li><a asp-controller="Account" asp-action="RegisterSeller">Kênh người bán</a></li>
+                    <li><a href="#">Tuyển dụng &amp; Liên hệ</a></li>
+                </ul>
+            </div>
+
+            <div class="mv-footer-col">
+                <h4>Theo dõi chúng tôi</h4>
+                <div class="mv-socials">
+                    <a href="#" class="mv-soc mv-soc--fb" aria-label="Facebook">f</a>
+                    <a href="#" class="mv-soc mv-soc--yt" aria-label="YouTube">&#9654;</a>
+                    <a href="#" class="mv-soc mv-soc--zl" aria-label="Zalo">Zalo</a>
+                    <a href="#" class="mv-soc mv-soc--tt" aria-label="TikTok">&#9835;</a>
+                </div>
+            </div>
+
+            <div class="mv-footer-col">
+                <h4>Tải ứng dụng MAVIO</h4>
+                <div class="mv-store-badges">
+                    <a href="#" class="mv-app-badge">
+                        <span class="mv-app-sub">GET IT ON</span>
+                        <span class="mv-app-main">Google Play</span>
+                    </a>
+                    <a href="#" class="mv-app-badge">
+                        <span class="mv-app-sub">Download on the</span>
+                        <span class="mv-app-main">App Store</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bộ đếm ngược thời gian thực cho Flash Sale -->
+    <script>
+        (function () {
+            let totalSeconds = 1 * 3600 + 12 * 60 + 30;
+            const hEl = document.getElementById("cdHours");
+            const mEl = document.getElementById("cdMinutes");
+            const sEl = document.getElementById("cdSeconds");
+
+            setInterval(function () {
+                if (totalSeconds <= 0) totalSeconds = 2 * 3600;
+                totalSeconds--;
+                const h = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+                const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+                const s = String(totalSeconds % 60).padStart(2, "0");
+                if (hEl) hEl.textContent = h;
+                if (mEl) mEl.textContent = m;
+                if (sEl) sEl.textContent = s;
+            }, 1000);
+        })();
+    </script>
+</body>
+</html>

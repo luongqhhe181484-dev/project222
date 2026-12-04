@@ -1,0 +1,108 @@
+@model SellerPlatform.Models.RegisterSellerViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng ký Kênh Người Bán - SellerHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/marketplace.css" asp-append-version="true" />
+</head>
+<body class="mp-onboard-body">
+    <div class="mp-onboard-card mp-onboard-card--wide">
+        <div class="mp-onboard-brand">
+            <span class="mp-logo-box mp-logo-box--orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                    <path d="M3 6h18" />
+                    <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+            </span>
+            <div>
+                <div class="mp-onboard-brand-title">SellerHub • MAVIO</div>
+                <div class="mp-onboard-brand-sub">ĐĂNG KÝ &amp; LIÊN KẾT KÊNH NGƯỜI BÁN</div>
+            </div>
+        </div>
+
+        <h1>Thiết lập Gian hàng của bạn</h1>
+      
+
+        <!-- Khối hiển thị thông tin User đăng nhập ban đầu (chỉ đọc từ Server) -->
+        <div class="mp-linked-account">
+            <div class="mp-linked-head">
+                <span class="mp-linked-badge">Tài khoản liên kết</span>
+                
+            </div>
+            <div class="mp-linked-grid">
+                <div>
+                    <span class="mp-linked-label">Tên đăng nhập</span>
+                    <strong>@(Model.AccountUsername ?? "Chưa cập nhật")</strong>
+                </div>
+                <div>
+                    <span class="mp-linked-label">Email tài khoản</span>
+                    <strong>@(Model.AccountEmail ?? "Chưa cập nhật")</strong>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Account" asp-action="RegisterSeller" method="post" class="mp-onboard-form" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div class="mp-field-row">
+                <div class="mp-field">
+                    <label asp-for="StoreName">Tên Gian hàng <span class="req">*</span></label>
+                    <input asp-for="StoreName" placeholder="Ví dụ: Minh Khôi Official Store" />
+                    <span asp-validation-for="StoreName" class="mp-field-error"></span>
+                </div>
+
+                <div class="mp-field">
+                    <label asp-for="FullName">Họ tên chủ Gian hàng <span class="req">*</span></label>
+                    <input asp-for="FullName" placeholder="Nhập họ và tên..." />
+                    <span asp-validation-for="FullName" class="mp-field-error"></span>
+                </div>
+            </div>
+
+            <div class="mp-field-row">
+                <div class="mp-field">
+                    <label asp-for="Phone">Số điện thoại lấy hàng <span class="req">*</span></label>
+                    <input asp-for="Phone" placeholder="Nhập số điện thoại..." />
+                    <span asp-validation-for="Phone" class="mp-field-error"></span>
+                </div>
+
+                <div class="mp-field">
+                    <label asp-for="City">Tỉnh / Thành phố <span class="req">*</span></label>
+                    <input asp-for="City" placeholder="Ví dụ: Hà Nội" />
+                    <span asp-validation-for="City" class="mp-field-error"></span>
+                </div>
+            </div>
+
+            <div class="mp-field">
+                <label asp-for="Street">Địa chỉ kho / nơi lấy hàng <span class="req">*</span></label>
+                <input asp-for="Street" placeholder="Số nhà, tên đường, phường/xã..." />
+                <span asp-validation-for="Street" class="mp-field-error"></span>
+            </div>
+
+            <div class="mp-field">
+                <label asp-for="Description">Mô tả ngắn về Gian hàng</label>
+                <textarea asp-for="Description" rows="2" placeholder="Giới thiệu mặt hàng kinh doanh chính của bạn..."></textarea>
+            </div>
+
+            <div class="mp-field mp-field--security">
+                <label asp-for="CurrentPassword">Xác nhận mật khẩu hiện tại <span class="req">*</span></label>
+                <input asp-for="CurrentPassword" type="password" placeholder="Nhập lại mật khẩu đăng nhập để xác nhận chính chủ..." autocomplete="current-password" />
+                <span asp-validation-for="CurrentPassword" class="mp-field-error"></span>
+            </div>
+
+            <div class="mp-onboard-actions">
+                <a class="mp-btn-back" asp-controller="Home" asp-action="Index">← Quay lại Trang chủ</a>
+                <button type="submit" class="mp-btn-activate">Xác nhận &amp; Vào Kênh Người Bán</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

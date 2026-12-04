@@ -26,10 +26,12 @@ public class Dispute
     [Column("resolution")]
     public string? Resolution { get; set; }
 
+    [Column("createdAt", TypeName = "datetime")]
+    public DateTime? CreatedAt { get; set; }
+
     [ForeignKey(nameof(OrderId))]
     public virtual OrderTable? Order { get; set; }
 
     [ForeignKey(nameof(RaisedBy))]
     public virtual User? RaisedByUser { get; set; }
 }
-

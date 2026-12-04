@@ -130,6 +130,7 @@ builder.Services.AddRateLimiter(options =>
 // 7. Đăng ký Services nghiệp vụ
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<StoreService>();
+builder.Services.AddScoped<DisputeService>();
 
 var app = builder.Build();
 

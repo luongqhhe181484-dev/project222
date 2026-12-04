@@ -25,6 +25,9 @@ public class Coupon
     [Column("endDate", TypeName = "datetime")]
     public DateTime? EndDate { get; set; }
 
+    [Column("usedCount")]
+    public int UsedCount { get; set; }
+
     [Column("maxUsage")]
     public int? MaxUsage { get; set; }
 

@@ -1,0 +1,13 @@
+@inject SellerPlatform.Services.LocalShop Local
+@{ ViewData["Title"] = "Đăng nhập người bán"; }
+<div class="card" style="max-width:28rem;margin:2rem auto;padding:2rem">
+<h1>Đăng nhập người bán</h1>
+<form asp-controller="Account" asp-action="Login" method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+    <label class="form-group">Tên đăng nhập hoặc email<input class="form-control" name="login" value="@ViewBag.Login" autocomplete="username" required autofocus /></label>
+    <label class="form-group">Mật khẩu<input class="form-control" type="password" name="password" autocomplete="current-password" required /></label>
+    <button class="btn btn-primary" type="submit">Đăng nhập</button>
+</form>
+@if (Local.Available(Context)) { <p>Tài khoản local <strong>@SellerPlatform.Services.LocalShop.Email</strong> · Mật khẩu <strong>@SellerPlatform.Services.LocalShop.DemoPassword</strong></p> }
+</div>

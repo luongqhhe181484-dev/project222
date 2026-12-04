@@ -1,0 +1,11 @@
+@model List<SellerPlatform.Services.StockRow>
+@{ ViewData["Title"] = "Mua thử TV3"; }
+<h1>Mua thử trên kho demo</h1>
+<form asp-action="Buy" method="post" class="card">
+<input type="hidden" name="request" value="@Guid.NewGuid()" />
+<label class="form-group">Sản phẩm<select class="form-control" name="product" required>
+@foreach(var p in Model) { <option value="@p.Id" data-stock="@p.Quantity">@p.Title · còn @p.Quantity</option> }
+</select></label>
+<label class="form-group">Số lượng<input class="form-control" type="number" name="quantity" value="1" min="1" required /></label>
+<label class="form-group">Voucher (có thể bỏ trống)<input class="form-control" name="code" maxlength="50" /></label>
+<button class="btn btn-primary">Mua thử</button></form>

@@ -128,6 +128,14 @@ builder.Services.AddRateLimiter(options =>
 
 // 7. Nơi các thành viên đăng ký thêm Services nghiệp vụ (ví dụ: builder.Services.AddScoped<ProductService>();)
 
+var configured = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection is missing.");
+var localShopEnabled = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Tv3:LocalShop");
+builder.Services.AddSingleton(new SellerPlatform.Services.LocalShop(
+    localShopEnabled, configured, builder.Environment.ContentRootPath));
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<User>, Microsoft.AspNetCore.Identity.PasswordHasher<User>>();
+builder.Services.AddScoped<SellerPlatform.Services.Tv3Service>();
+
 var app = builder.Build();
 
 // Đính kèm tên máy chủ xử lý vào Header để kiểm chứng Load Balancing (Nginx / K8s)

@@ -1,0 +1,20 @@
+@inject SellerPlatform.Services.LocalShop Shop
+@model List<SellerPlatform.Services.StockRow>
+@{ ViewData["Title"] = "Tồn kho"; }
+<header class="page-header"><h1>Tồn kho</h1></header>
+@if (Model.Count == 0) { <p>Shop chưa có sản phẩm để quản lý tồn kho.</p> }
+else {
+<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>Sản phẩm</th><th>Còn lại</th><th>Cập nhật số lượng</th></tr></thead><tbody>
+@foreach (var p in Model) {
+<tr><td>@p.Title <small>#@p.Id</small></td><td>@p.Quantity</td><td>
+<form asp-action="Save" method="post"><input type="hidden" name="product" value="@p.Id" /><input type="hidden" name="expected" value="@p.Quantity" />
+<input type="number" aria-label="Số lượng mới cho @p.Title" name="quantity" value="@p.Quantity" min="0" max="2147483647" required />
+<button class="btn btn-primary btn-sm" type="submit">Lưu</button></form></td></tr>
+}
+</tbody></table></div>
+}
+
+
+@if (Shop.Available(Context)) {
+    <p><a asp-controller="Tv3Demo" asp-action="Index">Mua thử trên kho demo</a></p>
+}

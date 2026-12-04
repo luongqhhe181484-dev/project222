@@ -4,9 +4,11 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Tv3__LocalShop": "true"
       },
-      "applicationUrl": "https://localhost:64643;http://localhost:64644"
+      "applicationUrl": "https://localhost:64643;http://localhost:64644",
+      "launchUrl": "Account/Login"
     }
   }
 }

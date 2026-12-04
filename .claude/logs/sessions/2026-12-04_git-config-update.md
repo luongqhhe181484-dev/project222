@@ -19,3 +19,4 @@
 ## Chú ý cho AI phiên sau
 - Git config đã về đúng tài khoản `taido12358`
 - Khi push, dùng Windows Credential Manager hoặc PAT của `taido12358`
+

@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: sellerhub-pdb
+  namespace: sellerhub
+spec:
+  # PodDisruptionBudget đảm bảo khi node maintenance hoặc rolling update,
+  # luôn có ít nhất 2 pod sẵn sàng phục vụ traffic (không xuống dưới 2).
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: sellerhub

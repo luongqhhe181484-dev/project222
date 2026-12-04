@@ -1,0 +1,114 @@
+@model SellerPlatform.ViewModels.ProductEditViewModel
+@{
+    ViewData["Title"] = "Sửa sản phẩm";
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h5 class="fw-semibold mb-0">Sửa sản phẩm</h5>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editProductForm">
+            @Html.AntiForgeryToken()
+            <input asp-for="Id" type="hidden">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold"></label>
+                        <input asp-for="Title" class="form-control">
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Price" class="form-label fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="Price" class="form-control">
+                                <span class="input-group-text">₫</span>
+                            </div>
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Stock" class="form-label fw-semibold"></label>
+                            <input asp-for="Stock" class="form-control">
+                            <span asp-validation-for="Stock" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-semibold"></label>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                            <option value="">— Chọn danh mục —</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    @if (Model.ExistingImages.Any())
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Ảnh hiện tại</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var img in Model.ExistingImages)
+                                {
+                                    <img src="@img" alt="product" class="rounded border"
+                                         style="width:60px;height:60px;object-fit:cover" loading="lazy">
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Images" class="form-label fw-semibold">Thêm ảnh mới</label>
+                        <input asp-for="Images" type="file" class="form-control" accept="image/*" multiple id="imageInput">
+                        <div class="form-text">Tối đa 5 ảnh, mỗi ảnh ≤ 5MB</div>
+                        <div id="imagePreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input asp-for="KeepExistingImages" class="form-check-input" type="checkbox">
+                        <label asp-for="KeepExistingImages" class="form-check-label small">
+                            Giữ ảnh cũ, thêm ảnh mới vào
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('imageInput').addEventListener('change', function () {
+    const preview = document.getElementById('imagePreview');
+    preview.innerHTML = '';
+    Array.from(this.files).slice(0, 5).forEach(f => {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.className = 'rounded border';
+            img.style.cssText = 'width:60px;height:60px;object-fit:cover';
+            preview.appendChild(img);
+        };
+        reader.readAsDataURL(f);
+    });
+});
+
+document.getElementById('editProductForm').addEventListener('submit', function () {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu...';
+});
+</script>
+}

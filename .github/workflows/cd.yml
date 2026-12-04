@@ -1,0 +1,83 @@
+name: CD - Đóng gói & Triển khai nhánh main
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-verify-and-push:
+    name: Đóng gói Docker, Kiểm tra Health & Phát hành
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: 1. Tải mã nguồn từ nhánh main
+        uses: actions/checkout@v4
+
+      - name: 2. Đăng nhập GitHub Container Registry (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 3. Tạo Metadata & Tag phiên bản Image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: 4. Build & Push Docker Image (.NET 9) lên GitHub Packages
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: 5. Smoke Test - Chạy thử Container & Kiểm tra các Endpoint sống còn
+        shell: bash
+        run: |
+          IMAGE_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          docker run -d --name seller-smoke -p 8080:8080 -e ASPNETCORE_ENVIRONMENT=Production "$IMAGE_TAG"
+
+          echo "Đợi ứng dụng khởi động..."
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8080/health > /dev/null; then
+              echo "Health check OK!"
+              break
+            fi
+            sleep 2
+          done
+
+          curl -fsS http://localhost:8080/health
+          echo ""
+          curl -fsS http://localhost:8080/api/server-info
+          echo ""
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/Account/Login)
+          echo "Trang Login HTTP Status: $HTTP_CODE"
+          test "$HTTP_CODE" -eq 200
+
+          docker rm -f seller-smoke
+
+      # 6. (Tùy chọn khi có cụm Kubernetes thật)
+      # - name: Deploy Zero Downtime lên Kubernetes
+      #   if: ${{ secrets.KUBE_CONFIG != '' }}
+      #   uses: azure/k8s-set-context@v4
+      #   with:
+      #     kubeconfig: ${{ secrets.KUBE_CONFIG }}
+      # - run: |
+      #     kubectl apply -f k8s/service.yaml
+      #     kubectl apply -f k8s/deployment.yaml
+      #     kubectl rollout status deployment/seller-platform-deployment

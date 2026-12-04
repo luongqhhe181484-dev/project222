@@ -1,46 +1,73 @@
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SellerPlatform.Models;
 using SellerPlatform.Services;
+using SellerPlatform.ViewModels;
 
 namespace SellerPlatform.Controllers;
 
-[Authorize(Roles = "Seller,VerifiedSeller")]
-public class CouponController(Tv3Service service) : Controller
+[Authorize(Roles = "Seller,VerifiedSeller,Admin")]
+public class CouponController : Controller
 {
+    private readonly CouponService _couponService;
+
+    public CouponController(CouponService couponService) => _couponService = couponService;
+
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1, string? status = null)
     {
-        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var seller)) return Forbid();
-        ViewBag.Products = await service.Products(seller).ToListAsync();
-        return View(await service.Coupons(seller));
+        var sellerId = GetSellerId();
+        var vm = await _couponService.GetListAsync(sellerId, page, status);
+        return View(vm);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(int product, string? code, decimal? percent,
-        DateTime? start, DateTime? end, int? limit)
+    [HttpGet]
+    public async Task<IActionResult> Create()
     {
-        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var seller)) return Forbid();
-        code = code?.Trim().ToUpperInvariant();
-        if (!ModelState.IsValid || !Regex.IsMatch(code ?? "", @"\A[A-Z0-9_-]{1,50}\z")
-            || percent is null or < 1 or > 100 || decimal.Round(percent.Value, 2) != percent
-            || limit is null or < 1 || start is null || end is null || start >= end
-            || start.Value.Year < 1754 || end.Value.Year > 9998)
+        var sellerId = GetSellerId();
+        var vm = await _couponService.GetCreateFormAsync(sellerId);
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(CouponCreateViewModel vm)
+    {
+        if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Kiểm tra mã, mức giảm (1–100%, tối đa 2 số lẻ), thời hạn và số lượt.";
-            return RedirectToAction(nameof(Index));
+            var sellerId = GetSellerId();
+            var form = await _couponService.GetCreateFormAsync(sellerId);
+            vm.Products = form.Products;
+            return View(vm);
         }
-        // Giá trị datetime-local nhập theo giờ Việt Nam, lưu UTC nhất quán với SQL.
-        var result = await service.CreateCoupon(seller, new Coupon {
-            ProductId = product, Code = code, DiscountPercent = percent, MaxUsage = limit,
-            StartDate = start.Value.AddHours(-7), EndDate = end.Value.AddHours(-7)
-        });
-        if (result == "NOT_OWNED") return NotFound();
-        if (result == "OK") TempData["Success"] = "Đã tạo voucher.";
-        else TempData["Error"] = "Sản phẩm đã có mã này.";
+
+        var id = GetSellerId();
+        var (success, error) = await _couponService.CreateAsync(id, vm);
+
+        if (!success)
+        {
+            ModelState.AddModelError(string.Empty, error!);
+            var form = await _couponService.GetCreateFormAsync(id);
+            vm.Products = form.Products;
+            return View(vm);
+        }
+
+        TempData["Success"] = $"Đã tạo voucher \"{vm.Code}\" thành công!";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var sellerId = GetSellerId();
+        var success = await _couponService.DeleteAsync(id, sellerId);
+        TempData[success ? "Success" : "Error"] = success
+            ? "Đã xóa voucher thành công."
+            : "Không thể xóa voucher này.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private int GetSellerId() =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

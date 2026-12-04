@@ -1,14 +1,22 @@
 {
   "profiles": {
-    "SellerPlatform": {
+    "Order Demo": {
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "Tv3__LocalShop": "true"
+        "SampleOrders__Enabled": "true",
+        "ConnectionStrings__DefaultConnection": "Server=.\\SQLEXPRESS;Database=CloneEbayDB_OrderDemo;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
       },
-      "applicationUrl": "https://localhost:64643;http://localhost:64644",
-      "launchUrl": "Account/Login"
+      "applicationUrl": "https://localhost:64643;http://localhost:64644"
+    },
+    "SellerPlatform": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:64643;http://localhost:64644"
     }
   }
 }

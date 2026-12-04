@@ -1,0 +1,72 @@
+@model SellerPlatform.ViewModels.OrderListViewModel
+@{
+    ViewData["Title"] = "Đơn bán";
+    string[] statuses = [FulfillmentStatus.Pending, FulfillmentStatus.Confirmed, FulfillmentStatus.Shipping,
+        FulfillmentStatus.Delivered, FulfillmentStatus.Failed];
+}
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" /> }
+
+<div class="orders">
+    <header class="page-header">
+        <h1>Đơn bán</h1>
+        <a class="btn btn-outline" asp-action="Index" asp-route-status="Pending">Đơn chờ xác nhận</a>
+    </header>
+    <form class="card order-filters" method="get" asp-action="Index">
+        <div>
+            <label for="search">Tìm đơn</label>
+            <input id="search" name="search" value="@Model.SearchTerm" class="form-control" placeholder="Mã đơn hoặc tên người mua" />
+        </div>
+        <div>
+            <label for="status">Trạng thái</label>
+            <select id="status" name="status" class="form-control">
+                <option value="">Tất cả trạng thái</option>
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" selected="@(status == Model.StatusFilter)">@FulfillmentStatus.Label(status)</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Lọc đơn</button>
+    </form>
+
+    <section class="card">
+        <h2>Danh sách đơn <span class="muted">(@Model.TotalCount)</span></h2>
+        @if (Model.Orders.Count == 0)
+        {
+            <p>Không tìm thấy đơn hàng phù hợp.</p>
+        }
+        else
+        {
+            <div class="order-scroll">
+                <table class="table table-hover table-striped align-middle">
+                    <thead><tr><th>Mã đơn</th><th>Người mua</th><th>Ngày đặt</th><th>Số lượng</th><th>Giá trị</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var order in Model.Orders)
+                        {
+                            <tr>
+                                <th scope="row"><a asp-action="Detail" asp-route-id="@order.OrderId">#@order.OrderId</a></th>
+                                <td>@order.BuyerName</td><td>@order.OrderDate?.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@order.ItemCount</td><td class="money">@order.TotalPrice?.ToString("N0") ₫</td>
+                                <td><span class="order-status" data-state="@order.Status">@FulfillmentStatus.Label(order.Status)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pager" aria-label="Phân trang đơn bán">
+                @if (Model.Page > 1)
+                {
+                    <a asp-route-page="@(Model.Page - 1)" asp-route-status="@Model.StatusFilter" asp-route-search="@Model.SearchTerm">Trang trước</a>
+                }
+                <span>Trang @Model.Page / @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-route-page="@(Model.Page + 1)" asp-route-status="@Model.StatusFilter" asp-route-search="@Model.SearchTerm">Trang sau</a>
+                }
+            </nav>
+        }
+    </section>
+</div>

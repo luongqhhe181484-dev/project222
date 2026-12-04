@@ -1,0 +1,196 @@
+@model SellerPlatform.ViewModels.ReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo Doanh thu";
+}
+
+@section Styles {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-semibold mb-0"><i class="bi bi-graph-up me-2 text-primary"></i>Báo cáo năm @Model.Year</h5>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <select name="year" class="form-select form-select-sm" style="width:100px">
+            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
+            {
+                <option value="@y" selected="@(y == Model.Year)">@y</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Xem</button>
+    </form>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Tổng doanh thu</div>
+                <div class="fs-5 fw-bold text-success">@Model.TotalRevenue.ToString("N0") ₫</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Đơn thành công</div>
+                <div class="fs-5 fw-bold">@Model.TotalOrders</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Sản phẩm đã bán</div>
+                <div class="fs-5 fw-bold">@Model.TotalProductsSold</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Giá trị TB/đơn</div>
+                <div class="fs-5 fw-bold">@((decimal)Model.AverageOrderValue).ToString("N0") ₫</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Biểu đồ doanh thu theo tháng -->
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-bar-chart-fill text-primary me-2"></i>Doanh thu theo tháng
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phân bổ trạng thái đơn -->
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-pie-chart text-primary me-2"></i>Trạng thái đơn hàng
+            </div>
+            <div class="card-body">
+                @foreach (var s in Model.StatusSummary)
+                {
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-@s.BadgeClass">@s.StatusLabel</span>
+                        <span class="fw-semibold">@s.Count</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Top sản phẩm bán chạy -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-trophy-fill text-warning me-2"></i>Top 5 sản phẩm bán chạy
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.TopProducts.Any())
+                {
+                    <div class="text-center text-muted py-4">Chưa có dữ liệu</div>
+                }
+                else
+                {
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Sản phẩm</th>
+                                <th class="text-center">Đã bán</th>
+                                <th class="text-end">Doanh thu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.TopProducts.Count; i++)
+                            {
+                                var p = Model.TopProducts[i];
+                                <tr>
+                                    <td>
+                                        @if (i == 0) { <i class="bi bi-trophy-fill text-warning"></i> }
+                                        else if (i == 1) { <i class="bi bi-trophy-fill text-secondary"></i> }
+                                        else if (i == 2) { <i class="bi bi-trophy-fill text-danger" style="filter:sepia(1) hue-rotate(10deg)"></i> }
+                                        else { <span class="text-muted">@(i + 1)</span> }
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if (p.ImageUrl != null)
+                                            {
+                                                <img src="@p.ImageUrl" alt="@p.Title" class="rounded"
+                                                     style="width:36px;height:36px;object-fit:cover" loading="lazy">
+                                            }
+                                            <span class="fw-semibold">@p.Title</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">@p.QuantitySold</td>
+                                    <td class="text-end fw-semibold">@p.Revenue.ToString("N0") ₫</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyRevenue.Select(m => m.MonthLabel)));
+    const revenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyRevenue.Select(m => m.Revenue)));
+    const orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyRevenue.Select(m => m.Orders)));
+
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Doanh thu (₫)',
+                    data: revenues,
+                    backgroundColor: 'rgba(0, 102, 204, 0.2)',
+                    borderColor: '#0066CC',
+                    borderWidth: 2,
+                    borderRadius: 4,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Đơn hàng',
+                    data: orders,
+                    type: 'line',
+                    borderColor: '#FF6600',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#FF6600',
+                    tension: 0.3,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: v => v.toLocaleString('vi-VN') + ' ₫' }
+                },
+                y1: {
+                    beginAtZero: true,
+                    position: 'right',
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+})();
+</script>
+}

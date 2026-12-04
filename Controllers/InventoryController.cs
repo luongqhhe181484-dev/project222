@@ -2,32 +2,50 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SellerPlatform.Services;
+using SellerPlatform.ViewModels;
 
 namespace SellerPlatform.Controllers;
 
-[Authorize(Roles = "Seller,VerifiedSeller")]
-public class InventoryController(Tv3Service service) : Controller
+[Authorize(Roles = "Seller,VerifiedSeller,Admin")]
+public class InventoryController : Controller
 {
-    private bool Seller(out int seller) =>
-        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out seller);
+    private readonly InventoryService _inventoryService;
+
+    public InventoryController(InventoryService inventoryService) => _inventoryService = inventoryService;
 
     [HttpGet]
-    public async Task<IActionResult> Index() =>
-        Seller(out var seller) ? View(await service.Stock(seller)) : Forbid();
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(int product, int? expected, int? quantity)
+    public async Task<IActionResult> Index(int page = 1, string? search = null, string? stock = null)
     {
-        if (!Seller(out var seller)) return Forbid();
-        if (!ModelState.IsValid || expected is null || quantity is null or < 0)
-        {
-            TempData["Error"] = "Nhập số lượng nguyên từ 0 trở lên.";
-            return RedirectToAction(nameof(Index));
-        }
-        var result = await service.SetStock(seller, product, expected.Value, quantity.Value);
-        if (result == "NOT_OWNED") return NotFound();
-        if (result == "OK") TempData["Success"] = "Đã lưu số lượng tồn.";
-        else TempData["Error"] = "Tồn kho đã thay đổi. Kiểm tra số mới trước khi lưu lại.";
+        var sellerId = GetSellerId();
+        var vm = await _inventoryService.GetListAsync(sellerId, page, search, stock);
+        return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var sellerId = GetSellerId();
+        var vm = await _inventoryService.GetUpdateAsync(id, sellerId);
+        if (vm == null) return NotFound();
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(InventoryUpdateViewModel vm)
+    {
+        if (!ModelState.IsValid) return View(vm);
+
+        var sellerId = GetSellerId();
+        var success = await _inventoryService.UpdateQuantityAsync(vm.InventoryId, sellerId, vm.Quantity);
+
+        TempData[success ? "Success" : "Error"] = success
+            ? $"Đã cập nhật tồn kho sản phẩm \"{vm.ProductTitle}\"."
+            : "Không thể cập nhật tồn kho.";
+
         return RedirectToAction(nameof(Index));
     }
+
+    private int GetSellerId() =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

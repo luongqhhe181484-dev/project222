@@ -19,6 +19,7 @@ public class CloneEbayDbContext : DbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ShippingInfo> ShippingInfos => Set<ShippingInfo>();
+    public DbSet<OrderStatusChange> OrderStatusHistory => Set<OrderStatusChange>();
     public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
     public DbSet<Bid> Bids => Set<Bid>();
     public DbSet<Review> Reviews => Set<Review>();
@@ -58,6 +59,12 @@ public class CloneEbayDbContext : DbContext
         modelBuilder.Entity<OrderTable>().HasIndex(o => o.OrderDate);
         modelBuilder.Entity<Review>().HasIndex(r => r.ProductId);
         modelBuilder.Entity<Coupon>().HasIndex(c => c.ProductId);
+
+        modelBuilder.Entity<ShippingInfo>().HasOne<User>().WithMany().HasForeignKey(s => s.SellerId);
+        modelBuilder.Entity<ShippingInfo>().HasIndex(s => new { s.OrderId, s.SellerId })
+            .HasDatabaseName("IX_ShippingInfo_OrderId_SellerId")
+            .IsUnique().HasFilter("[orderId] IS NOT NULL AND [sellerId] IS NOT NULL");
+        modelBuilder.Entity<OrderStatusChange>().HasIndex(h => new { h.OrderId, h.SellerId, h.ChangedAt });
 
         // Giữ nguyên quy tắc xóa khóa ngoại mặc định của SQL Server (tránh lỗi Multiple Cascade Paths)
         foreach (var foreignKey in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))

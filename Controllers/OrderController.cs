@@ -1,0 +1,50 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SellerPlatform.Services;
+
+namespace SellerPlatform.Controllers;
+
+[Authorize(Roles = "Seller,VerifiedSeller,Admin")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class OrderController(OrderService orders) : Controller
+{
+    private int SellerId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
+
+    [HttpGet]
+    public async Task<IActionResult> Index(int page = 1, string? status = null, string? search = null) =>
+        View(await orders.GetListAsync(SellerId, page, status, search));
+
+    [HttpGet]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var order = await orders.GetDetailAsync(id, SellerId);
+        return order == null ? NotFound() : View(order);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ShippingLabel(int id)
+    {
+        var order = await orders.GetDetailAsync(id, SellerId);
+        if (order == null) return NotFound();
+        if (order.CanPrint) return View(order);
+        TempData["Error"] = order.HasDeliveryAddress ? "Đơn hàng chưa có phiếu vận chuyển để in."
+            : "Đơn hàng thiếu địa chỉ nhận để in phiếu.";
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateStatus(int id, string? newStatus, string? note) =>
+        AfterChange(id, await orders.UpdateStatusAsync(id, SellerId, newStatus, note));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrepareLabel(int id) =>
+        AfterChange(id, await orders.PrepareLabelAsync(id, SellerId));
+
+    private IActionResult AfterChange(int id, OrderActionResult result)
+    {
+        if (result.Outcome == OrderActionOutcome.NotFound) return NotFound();
+        TempData[result.Outcome == OrderActionOutcome.Rejected ? "Error" : "Success"] = result.Message;
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+}

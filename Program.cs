@@ -133,6 +133,7 @@ builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<CouponService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<DisputeService>();
+builder.Services.AddScoped<OrderService>();
 
 var app = builder.Build();
 

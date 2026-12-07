@@ -85,7 +85,7 @@
                             <td class="text-end fw-semibold">@o.TotalPrice?.ToString("N0") ₫</td>
                             <td class="text-center">@o.ItemCount SP</td>
                             <td class="text-center">
-                                <span class="badge bg-@badgeClass">@statusLabel</span>
+                                <span class="badge bg-@badgeClass@(badgeClass == "warning" ? " text-dark" : "")">@statusLabel</span>
                             </td>
                             <td class="text-center">
                                 <a asp-action="Detail" asp-route-id="@o.OrderId"

@@ -1,56 +1,113 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: seller-platform-deployment
+  name: sellerhub-app
+  namespace: sellerhub
   labels:
-    app: seller-platform
+    app: sellerhub
+    version: "1.0.0"
 spec:
   replicas: 3
-  # Cấu hình Zero Downtime khi cập nhật phiên bản mới:
-  # maxUnavailable: 0 đảm bảo không bao giờ tắt Pod cũ trước khi Pod mới sẵn sàng phục vụ
+
+  # ============================================================
+  # ZERO DOWNTIME: RollingUpdate Strategy
+  # - maxUnavailable: 0  → không pod nào bị tắt trước khi pod mới sẵn sàng
+  # - maxSurge: 1        → chạy thêm 1 pod mới trong quá trình deploy
+  # Kết quả: luôn có ít nhất 3 pod phục vụ traffic trong suốt quá trình deploy
+  # ============================================================
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
+
+  # minReadySeconds: pod phải stable ít nhất 10s trước khi
+  # Kubernetes tiếp tục rolling sang pod tiếp theo
+  minReadySeconds: 10
+
   selector:
     matchLabels:
-      app: seller-platform
+      app: sellerhub
+
   template:
     metadata:
       labels:
-        app: seller-platform
+        app: sellerhub
+        version: "1.0.0"
     spec:
+      # Cho pod thời gian hoàn thành request đang xử lý trước khi tắt (30s)
       terminationGracePeriodSeconds: 30
+
       containers:
-        - name: seller-web
-          image: sellerplatform:latest
-          imagePullPolicy: IfNotPresent
+        - name: sellerhub
+          image: sellerhub/app:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
-          env:
-            - name: ASPNETCORE_URLS
-              value: "http://+:8080"
-            - name: ConnectionStrings__DefaultConnection
-              value: "Server=sqlserver-service;Database=CloneEbayDB;User Id=sa;Password=StrongPass@123;TrustServerCertificate=True;"
-          # Chỉ đưa lưu lượng vào Pod khi /health đã trả về HTTP 200 OK
+              name: http
+
+          envFrom:
+            - configMapRef:
+                name: sellerhub-config
+            - secretRef:
+                name: sellerhub-secrets
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          # ============================================================
+          # ZERO DOWNTIME: Readiness Probe
+          # Kubernetes chỉ route traffic vào pod khi probe này PASS.
+          # Trong rolling update, pod mới phải pass readiness TRƯỚC KHI
+          # pod cũ bị terminate → đảm bảo không có downtime.
+          # ============================================================
           readinessProbe:
             httpGet:
-              path: /health
+              path: /health/ready
               port: 8080
-            initialDelaySeconds: 5
+            initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 3
-          # Tự động khởi động lại Pod nếu ứng dụng bị treo
+            successThreshold: 1
+
+          # ============================================================
+          # ZERO DOWNTIME: Liveness Probe
+          # Kubernetes tự restart pod nếu app bị treo/crash.
+          # ============================================================
           livenessProbe:
             httpGet:
-              path: /health
+              path: /health/live
               port: 8080
-            initialDelaySeconds: 15
+            initialDelaySeconds: 30
             periodSeconds: 10
-          # Đợi các request đang xử lý dở hoàn tất trước khi dừng Pod cũ
+            failureThreshold: 3
+
+          # ============================================================
+          # ZERO DOWNTIME: PreStop Hook
+          # Trước khi Kubernetes gửi SIGTERM, hook này sleep 5s để
+          # load balancer kịp dừng route traffic mới vào pod này.
+          # Tránh request bị lỗi 502 trong khoảnh khắc chuyển giao.
+          # ============================================================
           lifecycle:
             preStop:
               exec:
                 command: ["/bin/sh", "-c", "sleep 5"]
 
+      # Phân phối pod ra các node khác nhau để tránh single point of failure
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - sellerhub
+                topologyKey: kubernetes.io/hostname

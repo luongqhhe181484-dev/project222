@@ -135,6 +135,8 @@ builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<DisputeService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<ProductService>();
 
 var app = builder.Build();
 

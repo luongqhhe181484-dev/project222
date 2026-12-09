@@ -19,6 +19,7 @@
     <a asp-action="Index" asp-route-status="Open" class="btn btn-sm @(Model.StatusFilter == "Open" ? "btn-danger" : "btn-outline-danger")">Mở</a>
     <a asp-action="Index" asp-route-status="InProgress" class="btn btn-sm @(Model.StatusFilter == "InProgress" ? "btn-warning" : "btn-outline-warning")">Đang xử lý</a>
     <a asp-action="Index" asp-route-status="Resolved" class="btn btn-sm @(Model.StatusFilter == "Resolved" ? "btn-success" : "btn-outline-success")">Đã giải quyết</a>
+    <a asp-action="Index" asp-route-status="Rejected" class="btn btn-sm @(Model.StatusFilter == "Rejected" ? "btn-secondary" : "btn-outline-secondary")">Từ chối</a>
 </div>
 
 <div class="card shadow-sm border-0">
@@ -55,7 +56,7 @@
                             <td class="text-muted small">@d.CreatedAt?.ToString("dd/MM/yyyy")</td>
                             <td class="text-center">
                                 <span class="badge bg-@d.StatusBadge">
-                                    @(d.Status switch { "Open" => "Mở", "InProgress" => "Đang xử lý", "Resolved" => "Đã giải quyết", _ => d.Status })
+                                    @(d.Status switch { "Open" => "Mở", "InProgress" => "Đang xử lý", "Resolved" => "Đã giải quyết", "Rejected" => "Từ chối", _ => d.Status })
                                 </span>
                             </td>
                             <td class="text-center">

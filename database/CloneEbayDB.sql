@@ -106,7 +106,9 @@ CREATE TABLE [Review] (
     [reviewerId] INT FOREIGN KEY REFERENCES [User](id),
     [rating] INT,
     [comment] NVARCHAR(MAX),
-    [createdAt] DATETIME
+    [createdAt] DATETIME,
+    [sellerReply] NVARCHAR(MAX),
+    [repliedAt] DATETIME
 );
 
 CREATE TABLE [Message] (
@@ -148,7 +150,20 @@ CREATE TABLE [Dispute] (
     [raisedBy] INT FOREIGN KEY REFERENCES [User](id),
     [description] NVARCHAR(MAX),
     [status] NVARCHAR(20),
-    [resolution] NVARCHAR(MAX)
+    [resolution] NVARCHAR(MAX),
+    [createdAt] DATETIME DEFAULT GETDATE(),
+    [adminResult] NVARCHAR(MAX),
+    [resolvedByAdmin] BIT DEFAULT 0
+);
+
+CREATE TABLE [SystemFeedback] (
+    [id] INT IDENTITY(1,1) PRIMARY KEY,
+    [sellerId] INT NOT NULL FOREIGN KEY REFERENCES [User](id),
+    [title] NVARCHAR(200) NOT NULL,
+    [category] NVARCHAR(50) NOT NULL,
+    [content] NVARCHAR(MAX) NOT NULL,
+    [status] NVARCHAR(30) DEFAULT 'Submitted',
+    [createdAt] DATETIME DEFAULT GETDATE()
 );
 
 CREATE TABLE [Store] (

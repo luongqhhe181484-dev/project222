@@ -39,6 +39,8 @@ public class DisputeDetailViewModel
     public string Status { get; set; } = string.Empty;
     public DateTime? CreatedAt { get; set; }
     public string? SellerResponse { get; set; }
+    public string? AdminResult { get; set; }
+    public bool ResolvedByAdmin { get; set; }
     public decimal? OrderTotal { get; set; }
 
     [StringLength(1000, ErrorMessage = "Phản hồi không quá 1000 ký tự")]

@@ -1,0 +1,119 @@
+@model SellerPlatform.ViewModels.ProductCreateViewModel
+@{
+    ViewData["Title"] = "Đăng sản phẩm mới";
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h5 class="fw-semibold mb-0">Đăng sản phẩm mới</h5>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data" id="createProductForm">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Tên sản phẩm -->
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold"></label>
+                        <input asp-for="Title" class="form-control" placeholder="Nhập tên sản phẩm rõ ràng, đầy đủ" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Mô tả -->
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="4"
+                                  placeholder="Mô tả chi tiết sản phẩm, chất liệu, kích thước, xuất xứ…"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Giá & Danh mục -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Price" class="form-label fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="Price" class="form-control" placeholder="0" type="number" min="0" step="1000" />
+                                <span class="input-group-text">₫</span>
+                            </div>
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CategoryId" class="form-label fw-semibold"></label>
+                            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                                <option value="">— Chọn danh mục —</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Upload ảnh -->
+                    <div class="mb-4">
+                        <label asp-for="Images" class="form-label fw-semibold"></label>
+                        <input type="file" asp-for="Images" class="form-control" id="imageInput"
+                               accept="image/*" multiple />
+                        <div class="form-text">Tối đa 5 ảnh, mỗi ảnh không quá 5MB. Định dạng: JPEG, PNG, WebP, GIF.</div>
+                        <div id="imagePreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="bi bi-cloud-upload me-1"></i>Đăng sản phẩm
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hướng dẫn bên phải -->
+    <div class="col-lg-4">
+        <div class="card border-0 bg-light">
+            <div class="card-body">
+                <h6 class="fw-semibold mb-3"><i class="bi bi-lightbulb text-warning me-2"></i>Lưu ý khi đăng sản phẩm</h6>
+                <ul class="small text-muted mb-0 ps-3">
+                    <li class="mb-1">Tên sản phẩm nên mô tả rõ thương hiệu, model, màu sắc.</li>
+                    <li class="mb-1">Ảnh chụp rõ nét, nền trắng hoặc đơn giản để tăng tỷ lệ chuyển đổi.</li>
+                    <li class="mb-1">Mô tả đầy đủ giúp giảm khiếu nại từ người mua.</li>
+                    <li class="mb-1">Giá nhập là giá bán lẻ chưa gồm phí vận chuyển.</li>
+                    <li>Tối đa <strong>5 lần đăng mới</strong> mỗi phút.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// Preview ảnh trước khi upload
+document.getElementById('imageInput').addEventListener('change', function () {
+    const preview = document.getElementById('imagePreview');
+    preview.innerHTML = '';
+    const files = Array.from(this.files).slice(0, 5);
+    files.forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'position:relative;width:80px;height:80px';
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #dee2e6';
+            wrapper.appendChild(img);
+            preview.appendChild(wrapper);
+        };
+        reader.readAsDataURL(file);
+    });
+});
+
+// Disable button khi submit
+document.getElementById('createProductForm').addEventListener('submit', function () {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang đăng…';
+});
+</script>
+}

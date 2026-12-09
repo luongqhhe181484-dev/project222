@@ -1,0 +1,100 @@
+@model SellerPlatform.ViewModels.SystemFeedbackPageVm
+@{
+    ViewData["Title"] = "Phản hồi Hệ thống";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-chat-square-text text-primary me-2"></i>Phản hồi Hệ thống</h2>
+            <p class="text-muted mb-0">Gửi góp ý, báo lỗi hoặc đề xuất tính năng tới đội ngũ vận hành</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại Đánh giá
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Gửi phản hồi mới</div>
+                <div class="card-body">
+                    <form asp-action="SystemFeedback" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label">Tiêu đề</label>
+                            <input asp-for="Title" class="form-control" placeholder="Ví dụ: Đề xuất thêm bộ lọc đơn hàng..." />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Category" class="form-label">Danh mục</label>
+                            <select asp-for="Category" class="form-select">
+                                <option value="Góp ý chung">Góp ý chung</option>
+                                <option value="Báo lỗi hệ thống">Báo lỗi hệ thống</option>
+                                <option value="Đề xuất tính năng">Đề xuất tính năng</option>
+                                <option value="Hỗ trợ thanh toán">Hỗ trợ thanh toán</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Content" class="form-label">Nội dung chi tiết</label>
+                            <textarea asp-for="Content" rows="5" class="form-control" placeholder="Mô tả chi tiết vấn đề hoặc góp ý của bạn..."></textarea>
+                            <span asp-validation-for="Content" class="text-danger small"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-send me-1"></i>Gửi phản hồi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Lịch sử phản hồi đã gửi (@Model.History.Count)</div>
+                <div class="card-body p-0">
+                    @if (!Model.History.Any())
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            Bạn chưa gửi phản hồi hệ thống nào.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var fb in Model.History)
+                            {
+                                <div class="list-group-item py-3">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <h6 class="fw-bold mb-0">@fb.Title</h6>
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle">@fb.Status</span>
+                                    </div>
+                                    <div class="small text-muted mb-2">
+                                        <span class="badge bg-secondary-subtle text-secondary me-2">@fb.Category</span>
+                                        @fb.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+                                    <p class="mb-0 small">@fb.Content</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

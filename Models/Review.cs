@@ -26,6 +26,12 @@ public class Review
     [Column("createdAt", TypeName = "datetime")]
     public DateTime? CreatedAt { get; set; }
 
+    [Column("sellerReply")]
+    public string? SellerReply { get; set; }
+
+    [Column("repliedAt", TypeName = "datetime")]
+    public DateTime? RepliedAt { get; set; }
+
     [ForeignKey(nameof(ProductId))]
     public virtual Product? Product { get; set; }
 

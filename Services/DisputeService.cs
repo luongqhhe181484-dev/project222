@@ -91,6 +91,8 @@ public class DisputeService
             Status = dispute.Status ?? "Open",
             CreatedAt = dispute.CreatedAt,
             SellerResponse = dispute.Resolution,
+            AdminResult = dispute.AdminResult,
+            ResolvedByAdmin = dispute.ResolvedByAdmin ?? false,
             OrderTotal = dispute.Order?.TotalPrice
         };
     }
@@ -112,7 +114,10 @@ public class DisputeService
             .FirstOrDefaultAsync(d => d.Id == disputeId
                 && d.OrderId != null && sellerOrderIds.Contains(d.OrderId.Value));
 
-        if (dispute == null) return (false, "Không tìm thấy khiếu nại.");
+        if (dispute == null) return (false, "Không tìm thấy khiếu nại thuộc cửa hàng của bạn.");
+
+        if (dispute.Status == "Resolved" || dispute.ResolvedByAdmin == true)
+            return (false, "Khiếu nại đã được giải quyết, không thể cập nhật thêm.");
 
         dispute.Resolution = response;
         dispute.Status = newStatus;

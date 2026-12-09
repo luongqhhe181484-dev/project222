@@ -1,0 +1,194 @@
+@model SellerPlatform.ViewModels.ReviewListVm
+@{
+    ViewData["Title"] = "Quản lý Đánh giá";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-star-half text-warning me-2"></i>Đánh giá từ Khách hàng</h2>
+            <p class="text-muted mb-0">Theo dõi điểm uy tín và trả lời đánh giá sản phẩm của cửa hàng</p>
+        </div>
+        <a asp-action="SystemFeedback" class="btn btn-outline-primary">
+            <i class="bi bi-chat-square-text me-1"></i>Gửi phản hồi hệ thống
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Điểm trung bình</div>
+                    <div class="fs-3 fw-bold text-warning">@Model.AverageRating.ToString("0.00") / 5</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng đánh giá</div>
+                    <div class="fs-3 fw-bold">@Model.TotalReviews</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tỉ lệ tích cực (≥ 4★)</div>
+                    <div class="fs-3 fw-bold text-success">@Model.PositiveRate.ToString("0.#")%</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Chưa trả lời</div>
+                    <div class="fs-3 fw-bold text-danger">@Model.UnrepliedCount</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="get" class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Số sao</label>
+                    <select name="rating" class="form-select">
+                        <option value="">Tất cả</option>
+                        @for (int s = 5; s >= 1; s--)
+                        {
+                            <option value="@s" selected="@(Model.FilterRating == s)">@s sao</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="unreplied" selected="@(Model.FilterStatus == "unreplied")">Chưa trả lời</option>
+                        <option value="replied" selected="@(Model.FilterStatus == "replied")">Đã trả lời</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-muted">Tìm kiếm</label>
+                    <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Tên sản phẩm, nội dung, người mua..." />
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Lọc</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                Không có đánh giá nào phù hợp bộ lọc.
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var item in Model.Items)
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-1">@item.ProductTitle</h6>
+                                <div class="small text-muted">
+                                    <i class="bi bi-person me-1"></i>@item.ReviewerName
+                                    <span class="mx-2">•</span>
+                                    @(item.CreatedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "")
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-warning">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi @(i <= item.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                    }
+                                </span>
+                                @if (item.IsReplied)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Đã trả lời</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Chờ trả lời</span>
+                                }
+                            </div>
+                        </div>
+
+                        <p class="mb-3">@item.Comment</p>
+
+                        @if (item.IsReplied)
+                        {
+                            <div class="bg-light rounded p-3 border-start border-4 border-primary mb-2">
+                                <div class="small fw-semibold text-primary mb-1">
+                                    <i class="bi bi-reply-fill me-1"></i>Phản hồi của Shop
+                                    <span class="text-muted fw-normal ms-2">@(item.RepliedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "")</span>
+                                </div>
+                                <div>@item.SellerReply</div>
+                            </div>
+                        }
+
+                        <form asp-action="Reply" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="reviewId" value="@item.Id" />
+                            <input type="hidden" name="rating" value="@Model.FilterRating" />
+                            <input type="hidden" name="status" value="@Model.FilterStatus" />
+                            <input type="hidden" name="search" value="@Model.Search" />
+                            <input type="hidden" name="page" value="@Model.Page" />
+                            <div class="input-group">
+                                <input type="text" name="replyContent" class="form-control"
+                                       value="@item.SellerReply"
+                                       placeholder="@(item.IsReplied ? "Cập nhật câu trả lời của bạn..." : "Nhập câu trả lời cho khách hàng...")" required />
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="bi bi-send me-1"></i>@(item.IsReplied ? "Cập nhật" : "Gửi trả lời")
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    @for (int p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-rating="@Model.FilterRating"
+                               asp-route-status="@Model.FilterStatus"
+                               asp-route-search="@Model.Search"
+                               asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</div>

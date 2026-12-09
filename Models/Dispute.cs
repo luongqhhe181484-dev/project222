@@ -29,6 +29,12 @@ public class Dispute
     [Column("createdAt", TypeName = "datetime")]
     public DateTime? CreatedAt { get; set; }
 
+    [Column("adminResult")]
+    public string? AdminResult { get; set; }
+
+    [Column("resolvedByAdmin")]
+    public bool? ResolvedByAdmin { get; set; }
+
     [ForeignKey(nameof(OrderId))]
     public virtual OrderTable? Order { get; set; }
 

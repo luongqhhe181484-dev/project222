@@ -13,6 +13,7 @@ public class Inventory
     [Column("productId")]
     public int? ProductId { get; set; }
 
+    [ConcurrencyCheck]
     [Range(0, int.MaxValue, ErrorMessage = "Số lượng tồn kho không được âm")]
     [Column("quantity")]
     public int? Quantity { get; set; }

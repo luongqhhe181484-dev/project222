@@ -37,12 +37,22 @@ public class InventoryController : Controller
         if (!ModelState.IsValid) return View(vm);
 
         var sellerId = GetSellerId();
-        var success = await _inventoryService.UpdateQuantityAsync(vm.InventoryId, sellerId, vm.Quantity);
+        var (success, error, currentQuantity, currentTicks) = await _inventoryService.UpdateQuantityAsync(
+            vm.InventoryId, sellerId, vm.Quantity, vm.OriginalQuantity, vm.LastUpdatedTicks);
 
-        TempData[success ? "Success" : "Error"] = success
-            ? $"Đã cập nhật tồn kho sản phẩm \"{vm.ProductTitle}\"."
-            : "Không thể cập nhật tồn kho.";
+        if (!success)
+        {
+            ModelState.AddModelError(string.Empty, error ?? "Không thể cập nhật tồn kho.");
+            ModelState.Remove(nameof(vm.Quantity));
+            ModelState.Remove(nameof(vm.OriginalQuantity));
+            ModelState.Remove(nameof(vm.LastUpdatedTicks));
+            vm.OriginalQuantity = currentQuantity;
+            vm.Quantity = currentQuantity;
+            vm.LastUpdatedTicks = currentTicks;
+            return View(vm);
+        }
 
+        TempData["Success"] = $"Đã cập nhật tồn kho sản phẩm \"{vm.ProductTitle}\".";
         return RedirectToAction(nameof(Index));
     }
 

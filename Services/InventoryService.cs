@@ -75,22 +75,65 @@ public class InventoryService
             InventoryId = inv.Id,
             ProductId = inv.ProductId ?? 0,
             ProductTitle = inv.Product?.Title ?? "",
+            OriginalQuantity = inv.Quantity ?? 0,
+            LastUpdatedTicks = inv.LastUpdated?.Ticks,
             Quantity = inv.Quantity ?? 0
         };
     }
 
-    public async Task<bool> UpdateQuantityAsync(int inventoryId, int sellerId, int quantity)
+    public async Task<(bool success, string? error, int currentQuantity, long? currentTicks)> UpdateQuantityAsync(
+        int inventoryId, int sellerId, int quantity, int originalQuantity, long? lastUpdatedTicks)
     {
         var inv = await _db.Inventories
             .Include(i => i.Product)
             .FirstOrDefaultAsync(i => i.Id == inventoryId && i.Product != null && i.Product.SellerId == sellerId);
 
-        if (inv == null) return false;
+        if (inv == null)
+            return (false, "Không tìm thấy bản ghi tồn kho.", 0, null);
 
+        var dbQuantity = inv.Quantity ?? 0;
+        if (dbQuantity != originalQuantity || (lastUpdatedTicks.HasValue && inv.LastUpdated?.Ticks != lastUpdatedTicks.Value))
+        {
+            return (false,
+                $"Dữ liệu tồn kho đã bị thay đổi bởi thao tác khác (số lượng hiện tại: {dbQuantity}). Vui lòng kiểm tra lại và lưu lần nữa.",
+                dbQuantity,
+                inv.LastUpdated?.Ticks);
+        }
+
+        _db.Entry(inv).Property(i => i.Quantity).OriginalValue = originalQuantity;
         inv.Quantity = quantity;
         inv.LastUpdated = DateTime.Now;
-        await _db.SaveChangesAsync();
-        return true;
+
+        try
+        {
+            await _db.SaveChangesAsync();
+            return (true, null, quantity, inv.LastUpdated?.Ticks);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _db.Entry(inv).ReloadAsync();
+            var latestQty = inv.Quantity ?? 0;
+            return (false,
+                $"Xung đột cập nhật tồn kho: dữ liệu vừa được thay đổi (số lượng hiện tại: {latestQty}). Vui lòng thử lại.",
+                latestQty,
+                inv.LastUpdated?.Ticks);
+        }
+    }
+
+    /// <summary>
+    /// Trừ tồn kho an toàn khi có nhiều request đồng thời (atomic SQL update, tránh âm kho).
+    /// </summary>
+    public async Task<bool> DeductStockAsync(int productId, int quantity)
+    {
+        if (quantity <= 0) return false;
+
+        var affected = await _db.Inventories
+            .Where(i => i.ProductId == productId && i.Quantity >= quantity)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(i => i.Quantity, i => (i.Quantity ?? 0) - quantity)
+                .SetProperty(i => i.LastUpdated, DateTime.Now));
+
+        return affected > 0;
     }
 
     private static string? GetFirstImage(string? images) =>

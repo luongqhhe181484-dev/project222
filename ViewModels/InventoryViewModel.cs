@@ -30,6 +30,8 @@ public class InventoryUpdateViewModel
     public int InventoryId { get; set; }
     public int ProductId { get; set; }
     public string ProductTitle { get; set; } = string.Empty;
+    public int OriginalQuantity { get; set; }
+    public long? LastUpdatedTicks { get; set; }
 
     [Required]
     [Range(0, 999999, ErrorMessage = "Số lượng phải từ 0 đến 999,999")]

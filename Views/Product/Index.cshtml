@@ -1,0 +1,169 @@
+@model SellerPlatform.ViewModels.ProductListViewModel
+@{
+    ViewData["Title"] = "Quản lý Sản phẩm";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-semibold mb-0">
+        <i class="bi bi-box-seam me-2 text-primary"></i>Sản phẩm (@Model.TotalCount)
+    </h5>
+    <a asp-action="Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Đăng sản phẩm
+    </a>
+</div>
+
+<!-- Thanh tìm kiếm + lọc trạng thái -->
+<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+    <form asp-action="Index" method="get" class="d-flex gap-2 flex-grow-1" style="max-width:420px">
+        <input type="hidden" name="status" value="@Model.StatusFilter" />
+        <input type="search" name="search" value="@Model.SearchTerm" class="form-control form-control-sm"
+               placeholder="Tìm theo tên sản phẩm…" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-search"></i>
+        </button>
+    </form>
+
+    <div class="btn-group btn-group-sm">
+        <a asp-action="Index" asp-route-search="@Model.SearchTerm"
+           class="btn @(Model.StatusFilter == null ? "btn-primary" : "btn-outline-secondary")">Tất cả</a>
+        <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="active"
+           class="btn @(Model.StatusFilter == "active" ? "btn-success" : "btn-outline-success")">Đang bán</a>
+        <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="hidden"
+           class="btn @(Model.StatusFilter == "hidden" ? "btn-secondary" : "btn-outline-secondary")">Tạm ẩn</a>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        @if (!Model.Products.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-box-seam fs-1 d-block mb-2 opacity-25"></i>
+                @if (!string.IsNullOrEmpty(Model.SearchTerm))
+                {
+                    <span>Không tìm thấy sản phẩm nào với từ khóa "<strong>@Model.SearchTerm</strong>".</span>
+                }
+                else
+                {
+                    <span>Chưa có sản phẩm nào. <a asp-action="Create">Đăng sản phẩm đầu tiên</a></span>
+                }
+            </div>
+        }
+        else
+        {
+            <table class="table table-hover table-striped align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:60px"></th>
+                        <th>Tên sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th class="text-end">Giá</th>
+                        <th class="text-center">Tồn kho</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center" style="width:160px">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Products)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(p.FirstImageUrl))
+                                {
+                                    <img src="@p.FirstImageUrl" alt="@p.Title"
+                                         class="rounded" style="width:48px;height:48px;object-fit:cover"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="rounded bg-light d-flex align-items-center justify-content-center"
+                                         style="width:48px;height:48px">
+                                        <i class="bi bi-image text-muted"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <span class="fw-semibold @(p.IsHidden ? "text-muted" : "")">@p.Title</span>
+                            </td>
+                            <td class="small text-muted">@(p.CategoryName ?? "—")</td>
+                            <td class="text-end fw-semibold">
+                                @(p.Price.HasValue ? p.Price.Value.ToString("N0") + " ₫" : "—")
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(p.StockQuantity > 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                    @p.StockQuantity
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                @if (p.IsHidden)
+                                {
+                                    <span class="badge bg-secondary">Tạm ẩn</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Đang bán</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <!-- Sửa -->
+                                    <a asp-action="Edit" asp-route-id="@p.Id"
+                                       class="btn btn-sm btn-outline-primary" title="Sửa sản phẩm">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    <!-- Tạm ẩn / Hiện lại -->
+                                    <form asp-action="ToggleHide" asp-route-id="@p.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm @(p.IsHidden ? "btn-outline-success" : "btn-outline-secondary")"
+                                                title="@(p.IsHidden ? "Hiện lại" : "Tạm ẩn")">
+                                            <i class="bi @(p.IsHidden ? "bi-eye" : "bi-eye-slash")"></i>
+                                        </button>
+                                    </form>
+
+                                    <!-- Gỡ / Xóa -->
+                                    <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline delete-form">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Gỡ sản phẩm"
+                                                data-confirm="Gỡ sản phẩm &quot;@p.Title&quot;? Hành động này không thể hoàn tác.">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.delete-form button[data-confirm]').forEach(btn => {
+    btn.addEventListener('click', function (e) {
+        if (!confirm(this.dataset.confirm)) e.preventDefault();
+    });
+});
+</script>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm justify-content-center">
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@i"
+                       asp-route-search="@Model.SearchTerm"
+                       asp-route-status="@Model.StatusFilter">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

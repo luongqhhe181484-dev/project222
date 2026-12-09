@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sellerhub-ingress
+  namespace: sellerhub
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    # Timeout đủ dài để request không bị cancel trong lúc rolling update
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "10"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: sellerhub.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sellerhub-service
+                port:
+                  number: 80

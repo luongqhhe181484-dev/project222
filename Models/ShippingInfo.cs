@@ -13,6 +13,9 @@ public class ShippingInfo
     [Column("orderId")]
     public int? OrderId { get; set; }
 
+    [Column("sellerId")]
+    public int? SellerId { get; set; }
+
     [StringLength(100)]
     [Column("carrier")]
     public string? Carrier { get; set; }

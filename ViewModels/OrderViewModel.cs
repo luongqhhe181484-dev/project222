@@ -1,47 +1,67 @@
+using SellerPlatform.Models;
+
 namespace SellerPlatform.ViewModels;
 
 public class OrderListViewModel
 {
-    public List<OrderItemViewModel> Orders { get; set; } = new();
-    public int Page { get; set; } = 1;
-    public int TotalPages { get; set; }
-    public int TotalCount { get; set; }
-    public string? StatusFilter { get; set; }
-    public string? SearchTerm { get; set; }
+    public List<OrderItemViewModel> Orders { get; init; } = [];
+    public int Page { get; init; }
+    public int TotalPages { get; init; }
+    public int TotalCount { get; init; }
+    public string? StatusFilter { get; init; }
+    public string? SearchTerm { get; init; }
 }
 
 public class OrderItemViewModel
 {
-    public int OrderId { get; set; }
-    public string BuyerName { get; set; } = string.Empty;
-    public DateTime? OrderDate { get; set; }
-    public decimal? TotalPrice { get; set; }
-    public string Status { get; set; } = string.Empty;
-    public int ItemCount { get; set; }
+    public int OrderId { get; init; }
+    public string BuyerName { get; init; } = "";
+    public DateTime? OrderDate { get; init; }
+    public decimal? TotalPrice { get; init; }
+    public string Status { get; init; } = "";
+    public int ItemCount { get; init; }
 }
 
 public class OrderDetailViewModel
 {
-    public int OrderId { get; set; }
-    public string BuyerName { get; set; } = string.Empty;
-    public string? BuyerEmail { get; set; }
-    public DateTime? OrderDate { get; set; }
-    public decimal? TotalPrice { get; set; }
-    public string Status { get; set; } = string.Empty;
-    public string? ShippingAddress { get; set; }
-    public string? PaymentMethod { get; set; }
-    public string? PaymentStatus { get; set; }
-    public string? TrackingNumber { get; set; }
-    public string? ShippingStatus { get; set; }
-    public List<OrderProductItem> Items { get; set; } = new();
-    public List<string> AllowedNextStatuses { get; set; } = new();
+    public int OrderId { get; init; }
+    public string BuyerName { get; init; } = "";
+    public string? BuyerEmail { get; init; }
+    public string? Recipient { get; init; }
+    public string? Phone { get; init; }
+    public string? ShippingAddress { get; init; }
+    public DateTime? OrderDate { get; init; }
+    public decimal? TotalPrice { get; init; }
+    public string Status { get; init; } = "";
+    public string? PaymentMethod { get; init; }
+    public string? PaymentStatus { get; init; }
+    public string? TrackingNumber { get; init; }
+    public string? Carrier { get; init; }
+    public List<OrderProductItem> Items { get; init; } = [];
+    public List<OrderHistoryEntry> History { get; init; } = [];
+
+    public bool HasDeliveryAddress { get; init; }
+    public bool CanPrint => HasDeliveryAddress && FulfillmentStatus.HasLabel(Status) && !string.IsNullOrWhiteSpace(TrackingNumber);
 }
 
 public class OrderProductItem
 {
-    public string ProductTitle { get; set; } = string.Empty;
-    public string? ImageUrl { get; set; }
-    public int Quantity { get; set; }
-    public decimal UnitPrice { get; set; }
+    public string ProductTitle { get; init; } = "";
+    public string? ImageUrl { get; init; }
+    public int Quantity { get; init; }
+    public decimal UnitPrice { get; init; }
     public decimal Subtotal => Quantity * UnitPrice;
 }
+
+public class OrderHistoryEntry
+{
+    public int OrderId { get; init; }
+    public string SellerName { get; init; } = "";
+    public string FromStatus { get; init; } = "";
+    public string ToStatus { get; init; } = "";
+    public string? Note { get; init; }
+    public DateTimeOffset ChangedAt { get; init; }
+    public string LocalTime => ChangedAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm · dd/MM/yyyy");
+}
+
+public record BuyerOrderUpdates(List<OrderHistoryEntry> Entries, int Page, int TotalPages);

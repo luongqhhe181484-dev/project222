@@ -6,44 +6,45 @@ using SellerPlatform.Services;
 namespace SellerPlatform.Controllers;
 
 [Authorize(Roles = "Seller,VerifiedSeller,Admin")]
-public class OrderController : Controller
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class OrderController(OrderService orders) : Controller
 {
-    private readonly OrderService _orderService;
-
-    public OrderController(OrderService orderService) => _orderService = orderService;
+    private int SellerId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1, string? status = null, string? search = null)
-    {
-        var sellerId = GetSellerId();
-        var vm = await _orderService.GetListAsync(sellerId, page, status, search);
-        return View(vm);
-    }
+    public async Task<IActionResult> Index(int page = 1, string? status = null, string? search = null) =>
+        View(await orders.GetListAsync(SellerId, page, status, search));
 
     [HttpGet]
     public async Task<IActionResult> Detail(int id)
     {
-        var sellerId = GetSellerId();
-        var vm = await _orderService.GetDetailAsync(id, sellerId);
-        if (vm == null) return NotFound();
-        return View(vm);
+        var order = await orders.GetDetailAsync(id, SellerId);
+        return order == null ? NotFound() : View(order);
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int id, string newStatus)
+    [HttpGet]
+    public async Task<IActionResult> ShippingLabel(int id)
     {
-        var sellerId = GetSellerId();
-        var (success, error) = await _orderService.UpdateStatusAsync(id, sellerId, newStatus);
-
-        if (success)
-            TempData["Success"] = "Cập nhật trạng thái đơn hàng thành công.";
-        else
-            TempData["Error"] = error ?? "Không thể cập nhật trạng thái.";
-
+        var order = await orders.GetDetailAsync(id, SellerId);
+        if (order == null) return NotFound();
+        if (order.CanPrint) return View(order);
+        TempData["Error"] = order.HasDeliveryAddress ? "Đơn hàng chưa có phiếu vận chuyển để in."
+            : "Đơn hàng thiếu địa chỉ nhận để in phiếu.";
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    private int GetSellerId() =>
-        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateStatus(int id, string? newStatus, string? note) =>
+        AfterChange(id, await orders.UpdateStatusAsync(id, SellerId, newStatus, note));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrepareLabel(int id) =>
+        AfterChange(id, await orders.PrepareLabelAsync(id, SellerId));
+
+    private IActionResult AfterChange(int id, OrderActionResult result)
+    {
+        if (result.Outcome == OrderActionOutcome.NotFound) return NotFound();
+        TempData[result.Outcome == OrderActionOutcome.Rejected ? "Error" : "Success"] = result.Message;
+        return RedirectToAction(nameof(Detail), new { id });
+    }
 }

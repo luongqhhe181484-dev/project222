@@ -105,12 +105,20 @@ cd project222
 # 2. Cấu hình connection string trong appsettings.json
 # "DefaultConnection": "Server=...;Database=SellerHub;..."
 
-# 3. Tạo database
-dotnet ef database update
+# 3. Database mới: chạy database/CloneEbayDB.sql bằng SSMS
+# Database đã tồn tại: chạy database/OrderFulfillment.sql
 
 # 4. Chạy ứng dụng
 dotnet run
 ```
+
+### Kiểm thử chức năng đơn hàng
+
+- Database đã có dữ liệu: chọn CloneEbayDB trong SSMS và chạy database/OrderFulfillment.sql. Không chạy lại script tạo database.
+- Dữ liệu mẫu tùy chọn: chạy database/SampleOrders.sql trên database thử nghiệm đã có tài khoản mẫu.
+- Seller: lọc đơn chờ xác nhận, xác nhận, in phiếu, giao hàng và chọn kết quả. Kiểm tra ghi chú và lịch sử.
+- Buyer: đăng nhập và mở Theo dõi đơn hàng để xem thông báo nội bộ.
+- Khiếu nại: phản hồi, giải quyết hoặc từ chối; không sửa trạng thái đã kết thúc.
 
 ### Chạy bằng Docker
 

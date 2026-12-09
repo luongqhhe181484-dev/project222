@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using SellerPlatform.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,14 @@ public class HomeController : Controller
     public HomeController(CloneEbayDbContext db)
     {
         _db = db;
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> OrderUpdates([FromServices] OrderService orders, int page = 1)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var buyerId)) return Forbid();
+        return View(await orders.GetBuyerUpdatesAsync(buyerId, page));
     }
 
     /// <summary>

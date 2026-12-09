@@ -7,7 +7,7 @@
     };
     var statusLabel = Model.Status switch
     {
-        "Open" => "Mở", "InProgress" => "Đang xử lý", "Resolved" => "Đã giải quyết", _ => Model.Status
+        "Open" => "Mở", "InProgress" => "Đang xử lý", "Resolved" => "Đã giải quyết", "Rejected" => "Từ chối", _ => Model.Status
     };
 }
 
@@ -62,7 +62,7 @@
         {
             <div class="card shadow-sm border-0 mb-3">
                 <div class="card-header bg-white fw-semibold border-0 pt-3">
-                    <i class="bi bi-reply-fill me-2 text-primary"></i>Phản hồi của Seller
+                    <i class="bi bi-reply-fill me-2 text-success"></i>Phản hồi của bạn
                 </div>
                 <div class="card-body">
                     <p class="mb-0">@Model.SellerResponse</p>
@@ -70,20 +70,7 @@
             </div>
         }
 
-        @if (!string.IsNullOrEmpty(Model.AdminResult) || Model.ResolvedByAdmin)
-        {
-            <div class="card shadow-sm border-success mb-3">
-                <div class="card-header bg-success-subtle text-success fw-semibold border-0 pt-3 d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-shield-check me-2"></i>Kết quả xử lý từ Admin</span>
-                    <span class="badge bg-success">Đã chốt</span>
-                </div>
-                <div class="card-body">
-                    <p class="mb-0">@(string.IsNullOrWhiteSpace(Model.AdminResult) ? "Admin đã xác nhận giải quyết khiếu nại này." : Model.AdminResult)</p>
-                </div>
-            </div>
-        }
-
-        @if (Model.Status != "Resolved")
+        @if (Model.Status is not ("Resolved" or "Rejected"))
         {
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white fw-semibold border-0 pt-3">
@@ -102,6 +89,7 @@
                             <select name="newStatus" class="form-select">
                                 <option value="InProgress" selected="@(Model.Status == "InProgress")">Đang xử lý</option>
                                 <option value="Resolved" selected="@(Model.Status == "Resolved")">Đã giải quyết</option>
+                                <option value="Rejected">Từ chối</option>
                             </select>
                         </div>
                         <button type="submit" class="btn btn-primary" id="submitBtn">

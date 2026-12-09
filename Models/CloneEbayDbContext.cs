@@ -27,6 +27,7 @@ public class CloneEbayDbContext : DbContext
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Inventory> Inventories => Set<Inventory>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<SystemFeedback> SystemFeedbacks => Set<SystemFeedback>();
     public DbSet<Dispute> Disputes => Set<Dispute>();
     public DbSet<Store> Stores => Set<Store>();
 

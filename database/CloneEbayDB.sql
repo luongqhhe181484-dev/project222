@@ -205,7 +205,7 @@ BEGIN
         [expiresAt]    DATETIME       NULL,
         [respondedAt]  DATETIME       NULL,
         CONSTRAINT [FK_BestOffer_Product] FOREIGN KEY ([productId]) REFERENCES [Product]([id]),
-        CONSTRAINT [FK_BestOffer_Buyer]   FOREIGN KEY ([buyerId])   REFERENCES [Account]([id])
+        CONSTRAINT [FK_BestOffer_Buyer]   FOREIGN KEY ([buyerId])   REFERENCES [User]([id])
     );
 END
 GO
@@ -313,5 +313,53 @@ BEGIN
 
     INSERT INTO [Address] ([userId], [fullName], [phone], [street], [city], [state], [country], [isDefault])
     VALUES (@AdminId, N'Quản Trị Hệ Thống', N'0912345678', N'01 Tràng Tiền', N'Hà Nội', N'Hà Nội', N'Việt Nam', 1);
+END
+GO
+
+
+-- ============================================================
+-- Migration: eBay Business Logic columns (taido12358 - TV2)
+-- Added: 2026-12-14
+-- ============================================================
+
+-- Tình trạng sản phẩm (eBay bắt buộc)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'condition')
+BEGIN
+    ALTER TABLE [Product] ADD [condition] NVARCHAR(20) NULL;
+END
+GO
+
+-- Thời lượng đấu giá theo ngày (1/3/5/7/10)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'auctionDurationDays')
+BEGIN
+    ALTER TABLE [Product] ADD [auctionDurationDays] INT NULL;
+END
+GO
+
+-- Ngưỡng tự động chấp nhận BestOffer (% giá niêm yết)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'autoAcceptPercent')
+BEGIN
+    ALTER TABLE [Product] ADD [autoAcceptPercent] INT NULL;
+END
+GO
+
+-- Chính sách trả hàng
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'returnPolicy')
+BEGIN
+    ALTER TABLE [Product] ADD [returnPolicy] NVARCHAR(20) NULL;
+END
+GO
+
+-- Hình thức vận chuyển
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'shippingType')
+BEGIN
+    ALTER TABLE [Product] ADD [shippingType] NVARCHAR(20) NULL;
+END
+GO
+
+-- Phí vận chuyển cố định
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'shippingCost')
+BEGIN
+    ALTER TABLE [Product] ADD [shippingCost] DECIMAL(10,2) NULL;
 END
 GO

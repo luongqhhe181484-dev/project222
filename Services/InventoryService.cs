@@ -109,7 +109,7 @@ public class InventoryService
             await _db.SaveChangesAsync();
 
             // Out-of-Stock Control (eBay): tự động ẩn tin đăng khi hết hàng
-            if (quantity == 0 && inv.Product != null && !inv.Product.IsAuction == true)
+            if (quantity == 0 && inv.Product != null && inv.Product.IsAuction != true)
             {
                 var product = await _db.Products.FindAsync(inv.ProductId);
                 if (product != null && !product.IsHidden)

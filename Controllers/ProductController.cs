@@ -7,6 +7,8 @@ using SellerPlatform.ViewModels;
 
 namespace SellerPlatform.Controllers;
 
+// Toàn bộ controller: Seller + VerifiedSeller + Admin đều vào được (xem danh sách)
+// Riêng Create POST được restrict xuống chỉ VerifiedSeller theo eBay requirement
 [Authorize(Roles = "Seller,VerifiedSeller,Admin")]
 public class ProductController : Controller
 {
@@ -29,7 +31,9 @@ public class ProductController : Controller
     }
 
     // ── Đăng sản phẩm mới ─────────────────────────────────────────────────
+    // eBay rule: chỉ VerifiedSeller mới được đăng sản phẩm
     [HttpGet]
+    [Authorize(Roles = "VerifiedSeller,Admin")]
     public async Task<IActionResult> Create()
     {
         var vm = await _productService.GetCreateFormAsync();
@@ -39,6 +43,7 @@ public class ProductController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("create-product")]
+    [Authorize(Roles = "VerifiedSeller,Admin")]
     public async Task<IActionResult> Create(ProductCreateViewModel vm)
     {
         if (!ModelState.IsValid)

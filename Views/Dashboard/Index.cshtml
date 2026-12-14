@@ -85,13 +85,13 @@
                                     "Delivered" => "success",
                                     "Shipping" => "info",
                                     "Confirmed" => "primary",
-                                    "Failed" => "danger",
-                                    _ => "warning"
+                                    "Failed" or "Cancelled" or "Returned" => "danger",
+                                    _ => "warning text-dark"
                                 };
                                 <tr>
                                     <td class="fw-semibold">#@o.OrderId</td>
                                     <td>@(o.OrderDate?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
-                                    <td><span class="badge bg-@badge">@o.Status</span></td>
+                                    <td><span class="badge bg-@badge">@FulfillmentStatus.Label(o.Status)</span></td>
                                     <td class="text-end fw-semibold">@o.SellerAmount.ToString("N0") ₫</td>
                                 </tr>
                             }

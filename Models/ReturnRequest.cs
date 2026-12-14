@@ -16,6 +16,10 @@ public class ReturnRequest
     [Column("userId")]
     public int? UserId { get; set; }
 
+    public int? SellerId { get; set; }
+    [MaxLength(100)] public string? TrackingNumber { get; set; }
+    [MaxLength(500)] public string? ReturnAddress { get; set; }
+
     [Column("reason")]
     public string? Reason { get; set; }
 

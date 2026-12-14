@@ -14,7 +14,9 @@
     {
         "Held"     => "Đang giữ",
         "Released" => "Đã giải ngân",
-        "Frozen"   => "Đóng băng (tranh chấp)",
+        "Frozen"   => "Tạm giữ",
+        "RefundPending" => "Chờ hoàn tiền",
+        "Review" => "Chờ đối soát từng shop",
         "Refunded" => "Đã hoàn tiền",
         _          => status
     };
@@ -145,7 +147,7 @@
                                             "Failed"    => "danger",
                                             _           => "secondary"
                                         };
-                                        <span class="badge bg-@obadge">@t.OrderStatus</span>
+                                        <span class="badge bg-@obadge">@FulfillmentStatus.Label(t.OrderStatus)</span>
                                     }
                                 </td>
                                 <td class="text-muted">@(t.PaidAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
@@ -171,7 +173,7 @@
                                     }
                                     else if (t.ReleaseStatus == "Frozen")
                                     {
-                                        <span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>Đang tranh chấp</span>
+                                        <span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>Tạm giữ khi có yêu cầu xử lý</span>
                                     }
                                     else
                                     {

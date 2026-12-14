@@ -1,0 +1,38 @@
+@model SellerPlatform.ViewModels.OrderDetailViewModel
+@{ Layout = null; }
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiếu gửi trả @Model.ReturnTrackingNumber</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+</head>
+<body class="sh-app order-paper">
+    <main class="order-document">
+        <nav class="order-print-controls">
+            <a class="btn btn-outline" asp-action="OrderUpdates">← Đơn mua</a>
+            <button class="btn btn-primary" type="button" onclick="window.print()">In phiếu gửi trả</button>
+        </nav>
+        <article class="card orders">
+            <h1>Phiếu gửi trả</h1>
+            <p>SellerHub Express (giả lập)</p>
+            <dl class="order-fields">
+                <dt>Mã trả hàng</dt><dd><strong>@Model.ReturnTrackingNumber</strong></dd>
+                <dt>Mã đơn hàng</dt><dd>#@Model.OrderId</dd>
+                <dt>Người nhận</dt><dd>@Model.SellerName</dd>
+                <dt>Địa chỉ nhận</dt><dd>@Model.ReturnAddress</dd>
+            </dl>
+            <table class="table">
+                <thead><tr><th>Sản phẩm</th><th>Số lượng</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr><td>@item.ProductTitle</td><td>@item.Quantity</td></tr>
+                    }
+                </tbody>
+            </table>
+        </article>
+    </main>
+</body>
+</html>

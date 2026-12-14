@@ -17,7 +17,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("SellerPlatform");
 
 // 2. Kết nối SQL Server (CloneEbayDB) kèm cơ chế tự thử lại khi kết nối chập chờn
-builder.Services.AddDbContext<CloneEbayDbContext>(options =>
+builder.Services.AddDbContextFactory<CloneEbayDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"),
         sqlOptions => sqlOptions.EnableRetryOnFailure(maxRetryCount: 3)));
@@ -139,6 +139,7 @@ builder.Services.AddScoped<EscrowService>();
 builder.Services.AddScoped<BestOfferService>();
 builder.Services.AddScoped<AuctionService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddHostedService<CancellationExpiryService>();
 builder.Services.AddScoped<ProductService>();
 
 var app = builder.Build();

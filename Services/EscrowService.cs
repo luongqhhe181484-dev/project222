@@ -16,94 +16,59 @@ public class EscrowService
 
     public EscrowService(CloneEbayDbContext db) => _db = db;
 
-    // Gọi khi Order → "Confirmed": buyer đã thanh toán, bắt đầu giữ tiền
-    public async Task HoldAsync(int orderId)
+    // Cùng giao dịch với kiện hàng. Một Payment dùng chung chỉ được đếm
+    // thời gian giữ tiền khi TẤT CẢ cửa hàng đã giao thành công.
+    internal static void ApplyFulfillment(OrderTable order, Payment? payment, string previous,
+        string current, DateTime utcNow)
     {
-        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.OrderId == orderId);
-        if (payment == null || payment.ReleaseStatus != null) return;
-
-        payment.ReleaseStatus = "Held";
-        await _db.SaveChangesAsync();
+        if (payment == null || payment.ReleaseStatus == "Refunded") return;
+        if (current is "Cancelled" or "Returned" or "Rejected" && previous != current)
+        {
+            if (OrderFulfillment.IsPaid(payment) || payment.ReleaseStatus is "Held" or "Frozen" or "Released")
+            {
+                // Chưa có cổng hoàn tiền. Giữ giao dịch để đối soát, không báo đã hoàn.
+                payment.ReleaseStatus = order.Status is "Cancelled" or "Returned" or "Rejected" ? "RefundPending" : "Review";
+                payment.HeldUntil = null;
+            }
+            return;
+        }
+        if (payment.ReleaseStatus is "RefundPending" or "Review" or "Released") return;
+        if (order.ReturnRequests.Any(r => r.Status is "Requested" or "Approved" or "InTransit"))
+        {
+            if (payment.ReleaseStatus == "Held") payment.ReleaseStatus = "Frozen";
+            return;
+        }
+        if (current == previous || payment.ReleaseStatus == "Frozen") return;
+        if (current == "Confirmed" && IsFunded(payment)) payment.ReleaseStatus ??= "Held";
+        if (current == "Delivered" && order.Status == "Delivered" && IsFunded(payment))
+        {
+            payment.ReleaseStatus = "Held";
+            payment.HeldUntil = utcNow.AddDays(HoldDays);
+        }
     }
 
-    // Gọi khi Order → "Delivered": bắt đầu đếm ngược 3 ngày trước khi giải ngân
-    public async Task StartCountdownAsync(int orderId)
-    {
-        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.OrderId == orderId
-            && (p.ReleaseStatus == "Held" || p.ReleaseStatus == null));
-        if (payment == null) return;
-
-        payment.ReleaseStatus = "Held";
-        payment.HeldUntil = DateTime.UtcNow.AddDays(HoldDays);
-        await _db.SaveChangesAsync();
-    }
+    private static bool IsFunded(Payment payment) =>
+        payment.ReleaseStatus == "Held" || OrderFulfillment.IsPaid(payment);
 
     // Gọi mỗi khi Seller vào trang Ví: xử lý tất cả payments đến hạn giải ngân
     public async Task ProcessDueReleasesAsync(int sellerId)
     {
-        var sellerProductIds = await _db.Products
-            .Where(p => p.SellerId == sellerId)
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var sellerOrderIds = await _db.OrderItems
-            .Where(oi => sellerProductIds.Contains(oi.ProductId ?? 0))
-            .Select(oi => oi.OrderId ?? 0)
-            .Distinct()
-            .ToListAsync();
-
-        if (sellerOrderIds.Count == 0) return;
-
-        // Lấy orderId đang có khiếu nại Open → đóng băng payment
-        var openDisputeOrderIds = await _db.Disputes
-            .Where(d => d.Status == "Open" && d.OrderId != null && sellerOrderIds.Contains(d.OrderId.Value))
-            .Select(d => d.OrderId!.Value)
-            .ToListAsync();
-
-        // Lấy orderId khiếu nại đã Resolved → mở đóng băng
-        var resolvedDisputeOrderIds = await _db.Disputes
-            .Where(d => d.Status == "Resolved" && d.OrderId != null && sellerOrderIds.Contains(d.OrderId.Value))
-            .Select(d => d.OrderId!.Value)
-            .ToListAsync();
-
-        var payments = await _db.Payments
-            .Where(p => p.OrderId != null && sellerOrderIds.Contains(p.OrderId.Value)
-                     && p.ReleaseStatus != "Released" && p.ReleaseStatus != "Refunded")
-            .ToListAsync();
-
         var now = DateTime.UtcNow;
+        var payments = _db.Payments.Where(p => p.Order != null &&
+            p.Order.OrderItems.Any(i => i.Product != null && i.Product.SellerId == sellerId));
+        var clear = payments.Where(p => p.Order!.Status == "Delivered"
+            && !p.Order.Disputes.Any(d => d.Status == "Open" || d.Status == "Pending")
+            && !p.Order.ReturnRequests.Any(r => r.Status == "Requested" || r.Status == "Approved" || r.Status == "InTransit"));
 
-        foreach (var p in payments)
-        {
-            var orderId = p.OrderId!.Value;
-
-            // Khiếu nại open → đóng băng
-            if (openDisputeOrderIds.Contains(orderId) && p.ReleaseStatus == "Held")
-            {
-                p.ReleaseStatus = "Frozen";
-                continue;
-            }
-
-            // Khiếu nại resolved → bỏ đóng băng, chờ 1 ngày rồi giải ngân
-            if (resolvedDisputeOrderIds.Contains(orderId) && p.ReleaseStatus == "Frozen")
-            {
-                p.ReleaseStatus = "Held";
-                p.HeldUntil = now.AddDays(1);
-                continue;
-            }
-
-            // Đủ điều kiện giải ngân: Held + hết thời gian giữ + không có dispute open
-            if (p.ReleaseStatus == "Held"
-                && p.HeldUntil.HasValue
-                && p.HeldUntil.Value <= now
-                && !openDisputeOrderIds.Contains(orderId))
-            {
-                p.ReleaseStatus = "Released";
-                p.ReleasedAt = now;
-            }
-        }
-
-        await _db.SaveChangesAsync();
+        // Điều kiện nằm trong UPDATE để tránh ghi đè lệnh giữ/hoàn tiền đồng thời.
+        await payments.Where(p => p.ReleaseStatus == "Held" && p.Order!.Disputes.Any(d => d.Status == "Open" || d.Status == "Pending"))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.ReleaseStatus, "Frozen"));
+        await clear.Where(p => p.ReleaseStatus == "Frozen" && p.Order!.Disputes.Any(d => d.Status == "Resolved"))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.ReleaseStatus, "Held")
+                .SetProperty(p => p.HeldUntil, now.AddDays(1)));
+        await clear.Where(p => p.ReleaseStatus == "Held" && p.HeldUntil <= now)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.ReleaseStatus, "Released")
+                .SetProperty(p => p.ReleasedAt, now));
     }
 
     // Trả về số dư ví và lịch sử giao dịch của Seller
@@ -111,38 +76,26 @@ public class EscrowService
     {
         await ProcessDueReleasesAsync(sellerId);
 
-        var sellerProductIds = await _db.Products
-            .Where(p => p.SellerId == sellerId)
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var sellerOrderIds = await _db.OrderItems
-            .Where(oi => sellerProductIds.Contains(oi.ProductId ?? 0))
-            .Select(oi => oi.OrderId ?? 0)
-            .Distinct()
-            .ToListAsync();
-
-        var payments = await _db.Payments
-            .Include(p => p.Order)
-            .Where(p => p.OrderId != null && sellerOrderIds.Contains(p.OrderId.Value) && p.ReleaseStatus != null)
-            .OrderByDescending(p => p.PaidAt)
-            .ToListAsync();
+        var sellerOrders = OrderService.SellerOrders(_db, sellerId);
+        var payments = await (from payment in _db.Payments.AsNoTracking()
+            join order in sellerOrders on payment.OrderId equals order.OrderId
+            where payment.ReleaseStatus != null
+            orderby payment.PaidAt descending
+            select new EscrowTransactionRow
+            {
+                OrderId = order.OrderId, OrderStatus = order.Status,
+                Amount = payment.Order!.OrderItems.Any(i => i.Product == null || i.Product.SellerId != sellerId)
+                    ? order.TotalPrice ?? 0m : payment.Amount ?? 0m,
+                ReleaseStatus = payment.ReleaseStatus!, PaidAt = payment.PaidAt,
+                HeldUntil = payment.HeldUntil, ReleasedAt = payment.ReleasedAt
+            }).ToListAsync();
 
         return new EscrowBalanceViewModel
         {
-            PendingBalance  = payments.Where(p => p.ReleaseStatus == "Held").Sum(p => p.Amount ?? 0),
-            FrozenBalance   = payments.Where(p => p.ReleaseStatus == "Frozen").Sum(p => p.Amount ?? 0),
-            AvailableBalance = payments.Where(p => p.ReleaseStatus == "Released").Sum(p => p.Amount ?? 0),
-            Transactions = payments.Select(p => new EscrowTransactionRow
-            {
-                OrderId       = p.OrderId ?? 0,
-                Amount        = p.Amount ?? 0,
-                ReleaseStatus = p.ReleaseStatus ?? "Unknown",
-                PaidAt        = p.PaidAt,
-                HeldUntil     = p.HeldUntil,
-                ReleasedAt    = p.ReleasedAt,
-                OrderStatus   = p.Order?.Status
-            }).ToList()
+            PendingBalance = payments.Where(p => p.ReleaseStatus == "Held").Sum(p => p.Amount),
+            FrozenBalance = payments.Where(p => p.ReleaseStatus is "Frozen" or "Review" or "RefundPending").Sum(p => p.Amount),
+            AvailableBalance = payments.Where(p => p.ReleaseStatus == "Released").Sum(p => p.Amount),
+            Transactions = payments
         };
     }
 }

@@ -31,7 +31,7 @@ public class Payment
     public DateTime? PaidAt { get; set; }
 
     /// <summary>
-    /// Trạng thái giải ngân (escrow): "Held" | "Released" | "Frozen" | "Refunded"
+    /// Trạng thái ký quỹ gồm Held, Released, Frozen, Review, RefundPending và Refunded.
     /// </summary>
     [StringLength(20)]
     [Column("releaseStatus")]

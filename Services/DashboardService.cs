@@ -26,25 +26,17 @@ public class DashboardService : IDashboardService
 
     public async Task<DashboardIndexVm> GetDashboardAsync(int sellerId)
     {
+        var sellerOrders = OrderService.SellerOrders(_db, sellerId);
         var cacheKey = $"dashboard_stats_{sellerId}";
         if (!_cache.TryGetValue(cacheKey, out DashboardStatsVm? stats) || stats == null)
         {
             var now = DateTime.UtcNow;
             var monthStart = new DateTime(now.Year, now.Month, 1);
 
-            var currentMonthRevenue = await _db.OrderItems
-                .AsNoTracking()
-                .Where(oi => oi.Product != null && oi.Product.SellerId == sellerId
-                    && oi.Order != null && oi.Order.Status == "Delivered"
-                    && oi.Order.OrderDate >= monthStart)
+            var currentMonthRevenue = await DeliveredItems(sellerId)
+                .Where(oi => oi.Order!.OrderDate >= monthStart)
                 .SumAsync(oi => (decimal?)(oi.Quantity ?? 0) * (oi.UnitPrice ?? 0m)) ?? 0m;
-
-            var orderStatuses = await _db.OrderItems
-                .AsNoTracking()
-                .Where(oi => oi.Product != null && oi.Product.SellerId == sellerId && oi.Order != null)
-                .Select(oi => new { oi.OrderId, Status = oi.Order!.Status })
-                .Distinct()
-                .ToListAsync();
+            var orderStatuses = await sellerOrders.Select(o => o.Status).ToListAsync();
 
             var totalProducts = await _db.Products
                 .AsNoTracking()
@@ -70,8 +62,8 @@ public class DashboardService : IDashboardService
             {
                 CurrentMonthRevenue = currentMonthRevenue,
                 TotalOrders = orderStatuses.Count,
-                DeliveredOrders = orderStatuses.Count(x => x.Status == "Delivered"),
-                PendingOrders = orderStatuses.Count(x => x.Status == "Pending" || x.Status == "Confirmed" || x.Status == "Shipping"),
+                DeliveredOrders = orderStatuses.Count(s => s == "Delivered"),
+                PendingOrders = orderStatuses.Count(s => FulfillmentStatus.Next(s, false).Length > 0),
                 TotalProducts = totalProducts,
                 LowStockProducts = lowStockProducts,
                 TotalReviews = reviews.Count,
@@ -86,20 +78,13 @@ public class DashboardService : IDashboardService
             });
         }
 
-        var recentOrders = await _db.OrderItems
-            .AsNoTracking()
-            .Where(oi => oi.Product != null && oi.Product.SellerId == sellerId && oi.Order != null)
-            .GroupBy(oi => new { oi.Order!.Id, oi.Order.OrderDate, oi.Order.Status })
-            .OrderByDescending(g => g.Key.OrderDate)
+        var recentOrders = await sellerOrders.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.OrderId)
             .Take(8)
-            .Select(g => new RecentOrderVm
+            .Select(o => new RecentOrderVm
             {
-                OrderId = g.Key.Id,
-                OrderDate = g.Key.OrderDate,
-                Status = g.Key.Status ?? "Pending",
-                SellerAmount = g.Sum(x => (x.Quantity ?? 0) * (x.UnitPrice ?? 0m))
-            })
-            .ToListAsync();
+                OrderId = o.OrderId, OrderDate = o.OrderDate,
+                Status = o.Status, SellerAmount = o.TotalPrice ?? 0
+            }).ToListAsync();
 
         return new DashboardIndexVm
         {
@@ -108,16 +93,21 @@ public class DashboardService : IDashboardService
         };
     }
 
+    private IQueryable<OrderItem> DeliveredItems(int sellerId)
+    {
+        var delivered = OrderService.SellerOrders(_db, sellerId)
+            .Where(o => o.Status == FulfillmentStatus.Delivered).Select(o => o.OrderId);
+        return _db.OrderItems.AsNoTracking().Where(i => i.Product != null && i.Product.SellerId == sellerId
+            && i.OrderId != null && delivered.Contains(i.OrderId.Value));
+    }
+
     public async Task<SalesReportVm> GetSalesReportAsync(int sellerId, string period = "month", int? year = null)
     {
         var selectedYear = year ?? DateTime.UtcNow.Year;
         var normalizedPeriod = string.Equals(period, "week", StringComparison.OrdinalIgnoreCase) ? "week" : "month";
 
-        var deliveredItems = await _db.OrderItems
-            .AsNoTracking()
-            .Where(oi => oi.Product != null && oi.Product.SellerId == sellerId
-                && oi.Order != null && oi.Order.Status == "Delivered"
-                && oi.Order.OrderDate != null)
+        var deliveredItems = await DeliveredItems(sellerId)
+            .Where(oi => oi.Order!.OrderDate != null)
             .Select(oi => new
             {
                 OrderId = oi.Order!.Id,

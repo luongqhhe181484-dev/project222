@@ -65,6 +65,42 @@ public class Product
     public int? MinOfferPercent { get; set; }
 
     /// <summary>
+    /// Tình trạng sản phẩm: New | LikeNew | VeryGood | Good | Acceptable | ForParts
+    /// </summary>
+    [Column("condition")]
+    public string? Condition { get; set; }
+
+    /// <summary>
+    /// Thời lượng đấu giá (ngày): 1 | 3 | 5 | 7 | 10 — chỉ dùng khi IsAuction = true
+    /// </summary>
+    [Column("auctionDurationDays")]
+    public int? AuctionDurationDays { get; set; }
+
+    /// <summary>
+    /// Tự động chấp nhận BestOffer nếu offer ≥ X% giá niêm yết (null = không tự động chấp nhận)
+    /// </summary>
+    [Column("autoAcceptPercent")]
+    public int? AutoAcceptPercent { get; set; }
+
+    /// <summary>
+    /// Chính sách trả hàng: NoReturns | Returns30Days | Returns60Days
+    /// </summary>
+    [Column("returnPolicy")]
+    public string? ReturnPolicy { get; set; }
+
+    /// <summary>
+    /// Loại vận chuyển: FreeShipping | FlatRate | LocalPickup
+    /// </summary>
+    [Column("shippingType")]
+    public string? ShippingType { get; set; }
+
+    /// <summary>
+    /// Phí vận chuyển cố định (chỉ dùng khi ShippingType = FlatRate)
+    /// </summary>
+    [Column("shippingCost", TypeName = "decimal(10,2)")]
+    public decimal? ShippingCost { get; set; }
+
+    /// <summary>
     /// Thời điểm đăng bán (null = đăng ngay, tương lai = hẹn lịch)
     /// </summary>
     [Column("publishAt", TypeName = "datetime")]

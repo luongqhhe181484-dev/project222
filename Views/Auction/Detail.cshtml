@@ -1,0 +1,136 @@
+@model SellerPlatform.ViewModels.AuctionBidViewModel
+@{
+    ViewData["Title"] = $"Đấu giá: {Model.ProductTitle}";
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+    <h5 class="fw-semibold mb-0">@Model.ProductTitle</h5>
+    @if (Model.IsActive)
+    {
+        <span class="badge bg-success">Đang diễn ra</span>
+    }
+    else
+    {
+        <span class="badge bg-secondary">Đã kết thúc</span>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-info-circle me-2 text-primary"></i>Thông tin phiên đấu giá
+            </div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-6 text-muted">Giá khởi điểm</dt>
+                    <dd class="col-6 fw-semibold">@Model.StartPrice.ToString("N0") ₫</dd>
+                    <dt class="col-6 text-muted">Giá hiện tại</dt>
+                    <dd class="col-6 fw-bold text-success fs-6">
+                        @(Model.CurrentBid.HasValue ? Model.CurrentBid.Value.ToString("N0") + " ₫" : "Chưa có bid")
+                    </dd>
+                    <dt class="col-6 text-muted">Bid tối thiểu tiếp theo</dt>
+                    <dd class="col-6 fw-semibold text-primary">@Model.MinNextBid.ToString("N0") ₫</dd>
+                    <dt class="col-6 text-muted">Kết thúc lúc</dt>
+                    <dd class="col-6">@(Model.AuctionEndTime?.ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+                </dl>
+
+                @if (Model.IsActive)
+                {
+                    <div class="alert alert-warning small p-2 mt-3 mb-0">
+                        <i class="bi bi-clock me-1"></i>
+                        @{
+                            var rem = Model.AuctionEndTime.HasValue ? Model.AuctionEndTime.Value - DateTime.UtcNow : TimeSpan.Zero;
+                        }
+                        Còn <strong>@((int)rem.TotalHours) giờ @((int)(rem.TotalMinutes % 60)) phút</strong>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.IsActive)
+        {
+            <div class="card border-0 shadow-sm mt-3">
+                <div class="card-header bg-white fw-semibold border-0 pt-3">
+                    <i class="bi bi-hammer me-2 text-warning"></i>[Demo] Đặt giá thử
+                </div>
+                <div class="card-body">
+                    <form asp-controller="Auction" asp-action="PlaceBid" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.ProductId" />
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Giá tối đa (Proxy Bid)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="maxAmount" class="form-control"
+                                       min="@Model.MinNextBid" step="1000"
+                                       placeholder="@Model.MinNextBid.ToString("N0")" />
+                                <span class="input-group-text">₫</span>
+                            </div>
+                            <div class="form-text">Hệ thống sẽ tự động đặt giá đến mức tối đa của bạn.</div>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-warning w-100">
+                            <i class="bi bi-hammer me-1"></i>Đặt giá
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold border-0 pt-3">
+                <i class="bi bi-clock-history me-2 text-primary"></i>Lịch sử đặt giá (@Model.BidHistory.Count lượt)
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.BidHistory.Any())
+                {
+                    <div class="text-center text-muted py-4">Chưa có lượt đặt giá nào.</div>
+                }
+                else
+                {
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Người đặt</th>
+                                <th class="text-end">Giá</th>
+                                <th class="text-center">Loại</th>
+                                <th>Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.BidHistory.Count; i++)
+                            {
+                                var b = Model.BidHistory[i];
+                                <tr class="@(i == 0 ? "table-success" : "")">
+                                    <td class="text-muted">@(i + 1)</td>
+                                    <td>
+                                        @b.BidderName
+                                        @if (i == 0)
+                                        {
+                                            <span class="badge bg-success ms-1">Đang dẫn đầu</span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-semibold">@b.Amount.ToString("N0") ₫</td>
+                                    <td class="text-center">
+                                        @if (b.IsProxy)
+                                        {
+                                            <span class="badge bg-info text-dark" title="Proxy Bidding">Auto</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-muted border">Manual</span>
+                                        }
+                                    </td>
+                                    <td class="text-muted">@b.BidTime?.ToString("dd/MM HH:mm:ss")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>

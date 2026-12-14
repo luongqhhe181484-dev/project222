@@ -8,8 +8,13 @@ public class OrderService
 {
     private const int PageSize = 10;
     private readonly CloneEbayDbContext _db;
+    private readonly EscrowService _escrow;
 
-    public OrderService(CloneEbayDbContext db) => _db = db;
+    public OrderService(CloneEbayDbContext db, EscrowService escrow)
+    {
+        _db = db;
+        _escrow = escrow;
+    }
 
     public async Task<OrderListViewModel> GetListAsync(int sellerId, int page, string? statusFilter, string? search)
     {
@@ -140,6 +145,13 @@ public class OrderService
 
         order.Status = newStatus;
         await _db.SaveChangesAsync();
+
+        // Nghiệp vụ escrow: giữ tiền khi Confirmed, bắt đầu đếm ngược 3 ngày khi Delivered
+        if (newStatus == "Confirmed")
+            await _escrow.HoldAsync(orderId);
+        else if (newStatus == "Delivered")
+            await _escrow.StartCountdownAsync(orderId);
+
         return (true, null);
     }
 

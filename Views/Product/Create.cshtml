@@ -30,8 +30,27 @@
                         <span asp-validation-for="Description" class="text-danger small"></span>
                     </div>
 
-                    <!-- Giá & Danh mục -->
-                    <div class="row g-3 mb-3">
+                    <!-- Hình thức bán -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Hình thức bán</label>
+                        <div class="d-flex gap-3 flex-wrap">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="ListingType" value="BuyItNow" id="typeBIN" checked />
+                                <label class="form-check-label" for="typeBIN">🏷️ Mua ngay (Buy It Now)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="ListingType" value="BestOffer" id="typeBO" />
+                                <label class="form-check-label" for="typeBO">💬 Cho phép trả giá (Best Offer)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="ListingType" value="Auction" id="typeAuction" />
+                                <label class="form-check-label" for="typeAuction">🔨 Đấu giá (Auction)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Giá & Danh mục (BuyItNow & BestOffer) -->
+                    <div id="priceGroup" class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label asp-for="Price" class="form-label fw-semibold"></label>
                             <div class="input-group">
@@ -45,7 +64,68 @@
                             <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
                                 <option value="">— Chọn danh mục —</option>
                             </select>
-                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Best Offer options -->
+                    <div id="bestOfferGroup" class="mb-3 d-none">
+                        <div class="card bg-light border-0 p-3">
+                            <div class="fw-semibold small mb-2"><i class="bi bi-info-circle me-1 text-primary"></i>Cài đặt Best Offer</div>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label asp-for="MinOfferPercent" class="form-label small fw-semibold"></label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="MinOfferPercent" class="form-control" type="number" min="1" max="99" placeholder="Ví dụ: 70" />
+                                        <span class="input-group-text">% giá niêm yết</span>
+                                    </div>
+                                    <div class="form-text">Tự động từ chối offer thấp hơn mức này (để trống = không tự động từ chối).</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auction options -->
+                    <div id="auctionGroup" class="mb-3 d-none">
+                        <div class="card bg-light border-0 p-3">
+                            <div class="fw-semibold small mb-2"><i class="bi bi-hammer me-1 text-warning"></i>Cài đặt Đấu giá</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="StartPrice" class="form-label small fw-semibold"></label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="StartPrice" class="form-control" type="number" min="0" step="1000" placeholder="0" />
+                                        <span class="input-group-text">₫</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="ReservePrice" class="form-label small fw-semibold">Giá sàn bí mật (₫) <span class="text-muted fw-normal">(tùy chọn)</span></label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="ReservePrice" class="form-control" type="number" min="0" step="1000" placeholder="Không bắt buộc" />
+                                        <span class="input-group-text">₫</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="AuctionEndTime" class="form-label small fw-semibold"></label>
+                                    <input asp-for="AuctionEndTime" class="form-control form-control-sm" type="datetime-local" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="CategoryId" class="form-label small fw-semibold">Danh mục</label>
+                                    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select form-select-sm">
+                                        <option value="">— Chọn danh mục —</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hẹn lịch đăng -->
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="enableSchedule" />
+                            <label class="form-check-label small fw-semibold" for="enableSchedule">🕐 Hẹn lịch đăng bán</label>
+                        </div>
+                        <div id="scheduleGroup" class="d-none mt-2">
+                            <input asp-for="PublishAt" class="form-control" type="datetime-local" />
+                            <div class="form-text">Tin đăng sẽ được ẩn cho đến khi đến giờ bạn chọn.</div>
                         </div>
                     </div>
 
@@ -114,6 +194,21 @@ document.getElementById('createProductForm').addEventListener('submit', function
     const btn = document.getElementById('submitBtn');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang đăng…';
+});
+
+// Hình thức bán: show/hide các group
+function updateListingUI() {
+    const type = document.querySelector('input[name="ListingType"]:checked')?.value || 'BuyItNow';
+    document.getElementById('priceGroup').classList.toggle('d-none', type === 'Auction');
+    document.getElementById('bestOfferGroup').classList.toggle('d-none', type !== 'BestOffer');
+    document.getElementById('auctionGroup').classList.toggle('d-none', type !== 'Auction');
+}
+document.querySelectorAll('input[name="ListingType"]').forEach(r => r.addEventListener('change', updateListingUI));
+updateListingUI();
+
+// Hẹn lịch đăng
+document.getElementById('enableSchedule').addEventListener('change', function () {
+    document.getElementById('scheduleGroup').classList.toggle('d-none', !this.checked);
 });
 </script>
 }

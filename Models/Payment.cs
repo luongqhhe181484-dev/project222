@@ -30,6 +30,25 @@ public class Payment
     [Column("paidAt", TypeName = "datetime")]
     public DateTime? PaidAt { get; set; }
 
+    /// <summary>
+    /// Trạng thái giải ngân (escrow): "Held" | "Released" | "Frozen" | "Refunded"
+    /// </summary>
+    [StringLength(20)]
+    [Column("releaseStatus")]
+    public string? ReleaseStatus { get; set; }
+
+    /// <summary>
+    /// Thời điểm tiền sẽ được giải ngân cho Seller (OrderDelivered + 3 ngày)
+    /// </summary>
+    [Column("heldUntil", TypeName = "datetime")]
+    public DateTime? HeldUntil { get; set; }
+
+    /// <summary>
+    /// Thời điểm tiền thực sự được giải ngân (ProcessDueReleases xác nhận)
+    /// </summary>
+    [Column("releasedAt", TypeName = "datetime")]
+    public DateTime? ReleasedAt { get; set; }
+
     [ForeignKey(nameof(OrderId))]
     public virtual OrderTable? Order { get; set; }
 

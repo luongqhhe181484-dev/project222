@@ -29,6 +29,7 @@ public class CloneEbayDbContext : DbContext
     public DbSet<SystemFeedback> SystemFeedbacks => Set<SystemFeedback>();
     public DbSet<Dispute> Disputes => Set<Dispute>();
     public DbSet<Store> Stores => Set<Store>();
+    public DbSet<BestOffer> BestOffers => Set<BestOffer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

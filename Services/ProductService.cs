@@ -26,9 +26,12 @@ public class ProductService
     // ── Danh sách sản phẩm của seller (phân trang + tìm kiếm) ──────────────
     public async Task<ProductListViewModel> GetListAsync(int sellerId, int page, string? search, string? statusFilter)
     {
+        await AutoPublishScheduledAsync(sellerId);
+
         var query = _db.Products
             .Include(p => p.Category)
             .Include(p => p.Inventories)
+            .Include(p => p.Bids)
             .Where(p => p.SellerId == sellerId);
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -46,17 +49,31 @@ public class ProductService
             .Take(PageSize)
             .ToListAsync();
 
+        // Lấy số offer Pending per product
+        var productIds = products.Select(p => p.Id).ToList();
+        var pendingOfferCounts = await _db.BestOffers
+            .Where(o => o.ProductId != null && productIds.Contains(o.ProductId.Value) && o.Status == "Pending")
+            .GroupBy(o => o.ProductId!.Value)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count);
+
         return new ProductListViewModel
         {
             Products = products.Select(p => new ProductItemViewModel
             {
-                Id = p.Id,
-                Title = p.IsHidden ? p.Title!.Substring(5) : (p.Title ?? "(Chưa đặt tên)"),
-                Price = p.Price,
-                FirstImageUrl = GetFirstImage(p.Images),
-                CategoryName = p.Category?.Name,
-                IsHidden = p.IsHidden,
-                StockQuantity = p.Inventories.Sum(i => i.Quantity ?? 0)
+                Id                 = p.Id,
+                Title              = p.IsHidden ? p.Title!.Substring(5) : (p.Title ?? "(Chưa đặt tên)"),
+                Price              = p.Price,
+                FirstImageUrl      = GetFirstImage(p.Images),
+                CategoryName       = p.Category?.Name,
+                IsHidden           = p.IsHidden,
+                IsScheduled        = p.IsScheduled,
+                PublishAt          = p.PublishAt,
+                StockQuantity      = p.Inventories.Sum(i => i.Quantity ?? 0),
+                ListingType        = p.ListingType,
+                PendingOffersCount = pendingOfferCounts.GetValueOrDefault(p.Id),
+                CurrentBid         = p.IsAuction == true && p.Bids.Any() ? p.Bids.Max(b => b.Amount ?? 0) : null,
+                AuctionEndTime     = p.AuctionEndTime
             }).ToList(),
             Page = page,
             TotalPages = (int)Math.Ceiling(total / (double)PageSize),
@@ -64,6 +81,17 @@ public class ProductService
             SearchTerm = search,
             StatusFilter = statusFilter
         };
+    }
+
+    // ── Tự động đăng tin hẹn lịch đã đến giờ ─────────────────────────────
+    private async Task AutoPublishScheduledAsync(int sellerId)
+    {
+        var now = DateTime.UtcNow;
+        await _db.Products
+            .Where(p => p.SellerId == sellerId && p.PublishAt.HasValue && p.PublishAt.Value <= now && p.IsHidden)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Title, p => p.Title!.Substring(5))  // bỏ "[ẨN] "
+                .SetProperty(p => p.PublishAt, (DateTime?)null));
     }
 
     // ── Form tạo sản phẩm (trả về danh sách danh mục) ──────────────────────
@@ -85,15 +113,33 @@ public class ProductService
             return (false, uploadError);
         }
 
+        bool isAuction = vm.ListingType == "Auction";
+        bool isBestOffer = vm.ListingType == "BestOffer";
+
+        // Hẹn lịch đăng: đặt prefix [ẨN] để ẩn cho đến khi đến giờ
+        string title = vm.Title.Trim();
+        DateTime? publishAt = null;
+        if (vm.PublishAt.HasValue && vm.PublishAt.Value > DateTime.UtcNow)
+        {
+            title = "[ẨN] " + title;
+            publishAt = vm.PublishAt;
+        }
+
         var product = new Product
         {
-            Title = vm.Title.Trim(),
-            Description = vm.Description?.Trim(),
-            Price = vm.Price,
-            CategoryId = vm.CategoryId,
-            SellerId = sellerId,
-            IsAuction = false,
-            Images = imagePaths.Any() ? string.Join(";", imagePaths) : null
+            Title          = title,
+            Description    = vm.Description?.Trim(),
+            Price          = isAuction ? null : vm.Price,
+            CategoryId     = vm.CategoryId,
+            SellerId       = sellerId,
+            IsAuction      = isAuction,
+            AuctionEndTime = isAuction ? vm.AuctionEndTime : null,
+            StartPrice     = isAuction ? vm.StartPrice : null,
+            ReservePrice   = isAuction ? vm.ReservePrice : null,
+            AllowBestOffer = isBestOffer ? true : (bool?)null,
+            MinOfferPercent = isBestOffer ? vm.MinOfferPercent : null,
+            PublishAt      = publishAt,
+            Images         = imagePaths.Any() ? string.Join(";", imagePaths) : null
         };
 
         _db.Products.Add(product);
@@ -137,9 +183,20 @@ public class ProductService
         var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == productId && p.SellerId == sellerId);
         if (product == null) return (false, "Sản phẩm không tồn tại hoặc bạn không có quyền sửa.");
 
+        bool isAuction = vm.ListingType == "Auction";
+        bool isBestOffer = vm.ListingType == "BestOffer";
+
         string newTitle = vm.Title.Trim();
-        // Giữ nguyên trạng thái ẩn nếu đang ẩn
-        if (product.IsHidden) newTitle = "[ẨN] " + newTitle;
+        if (product.IsHidden && !vm.PublishAt.HasValue) newTitle = "[ẨN] " + newTitle;
+        if (vm.PublishAt.HasValue && vm.PublishAt.Value > DateTime.UtcNow) newTitle = "[ẨN] " + newTitle;
+
+        product.IsAuction       = isAuction;
+        product.AuctionEndTime  = isAuction ? vm.AuctionEndTime : null;
+        product.StartPrice      = isAuction ? vm.StartPrice : null;
+        product.ReservePrice    = isAuction ? vm.ReservePrice : null;
+        product.AllowBestOffer  = isBestOffer ? true : false;
+        product.MinOfferPercent = isBestOffer ? vm.MinOfferPercent : null;
+        product.PublishAt       = vm.PublishAt.HasValue && vm.PublishAt.Value > DateTime.UtcNow ? vm.PublishAt : null;
 
         string? newImages = product.Images;
         if (vm.Images != null && vm.Images.Count > 0)

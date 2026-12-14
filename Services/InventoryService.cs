@@ -107,6 +107,18 @@ public class InventoryService
         try
         {
             await _db.SaveChangesAsync();
+
+            // Out-of-Stock Control (eBay): tự động ẩn tin đăng khi hết hàng
+            if (quantity == 0 && inv.Product != null && !inv.Product.IsAuction == true)
+            {
+                var product = await _db.Products.FindAsync(inv.ProductId);
+                if (product != null && !product.IsHidden)
+                {
+                    product.Title = "[ẨN] " + product.Title;
+                    await _db.SaveChangesAsync();
+                }
+            }
+
             return (true, null, quantity, inv.LastUpdated?.Ticks);
         }
         catch (DbUpdateConcurrencyException)
@@ -132,6 +144,21 @@ public class InventoryService
             .ExecuteUpdateAsync(s => s
                 .SetProperty(i => i.Quantity, i => (i.Quantity ?? 0) - quantity)
                 .SetProperty(i => i.LastUpdated, DateTime.Now));
+
+        if (affected > 0)
+        {
+            // Out-of-Stock Control: tự động ẩn tin đăng khi hết hàng
+            var inv = await _db.Inventories.FirstOrDefaultAsync(i => i.ProductId == productId);
+            if (inv?.Quantity == 0)
+            {
+                var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == productId && p.IsAuction != true);
+                if (product != null && !product.IsHidden)
+                {
+                    product.Title = "[ẨN] " + product.Title;
+                    await _db.SaveChangesAsync();
+                }
+            }
+        }
 
         return affected > 0;
     }

@@ -41,10 +41,48 @@ public class Product
     public DateTime? AuctionEndTime { get; set; }
 
     /// <summary>
-    /// Thuộc tính hỗ trợ kiểm tra trạng thái Tạm ẩn mà không làm lệch cấu trúc bảng CloneEbayDB dùng chung
+    /// Giá khởi điểm đấu giá (chỉ dùng khi IsAuction = true)
     /// </summary>
+    [Column("startPrice", TypeName = "decimal(10,2)")]
+    public decimal? StartPrice { get; set; }
+
+    /// <summary>
+    /// Giá sàn bí mật — đấu giá không hợp lệ nếu giá thắng thấp hơn mức này
+    /// </summary>
+    [Column("reservePrice", TypeName = "decimal(10,2)")]
+    public decimal? ReservePrice { get; set; }
+
+    /// <summary>
+    /// Cho phép người mua gửi giá đề nghị (Best Offer / Trả giá)
+    /// </summary>
+    [Column("allowBestOffer")]
+    public bool? AllowBestOffer { get; set; }
+
+    /// <summary>
+    /// Tự động từ chối offer thấp hơn X% giá niêm yết (null = không tự động từ chối)
+    /// </summary>
+    [Column("minOfferPercent")]
+    public int? MinOfferPercent { get; set; }
+
+    /// <summary>
+    /// Thời điểm đăng bán (null = đăng ngay, tương lai = hẹn lịch)
+    /// </summary>
+    [Column("publishAt", TypeName = "datetime")]
+    public DateTime? PublishAt { get; set; }
+
     [NotMapped]
     public bool IsHidden => !string.IsNullOrEmpty(Title) && Title.StartsWith("[ẨN] ");
+
+    [NotMapped]
+    public bool IsScheduled => PublishAt.HasValue && PublishAt.Value > DateTime.UtcNow;
+
+    /// <summary>
+    /// Loại tin đăng: BuyItNow | Auction | BestOffer
+    /// </summary>
+    [NotMapped]
+    public string ListingType => IsAuction == true ? "Auction"
+        : AllowBestOffer == true ? "BestOffer"
+        : "BuyItNow";
 
     [ForeignKey(nameof(CategoryId))]
     public virtual Category? Category { get; set; }

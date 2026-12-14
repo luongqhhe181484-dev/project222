@@ -1,0 +1,190 @@
+@model SellerPlatform.ViewModels.EscrowBalanceViewModel
+@{
+    ViewData["Title"] = "Ví tiền & Giải ngân";
+
+    string BadgeClass(string status) => status switch
+    {
+        "Held"     => "warning text-dark",
+        "Released" => "success",
+        "Frozen"   => "danger",
+        "Refunded" => "secondary",
+        _          => "secondary"
+    };
+    string StatusLabel(string status) => status switch
+    {
+        "Held"     => "Đang giữ",
+        "Released" => "Đã giải ngân",
+        "Frozen"   => "Tạm giữ",
+        "RefundPending" => "Chờ hoàn tiền",
+        "Review" => "Chờ đối soát từng shop",
+        "Refunded" => "Đã hoàn tiền",
+        _          => status
+    };
+}
+
+<!-- Tiêu đề trang -->
+<div class="d-flex align-items-center gap-2 mb-4">
+    <h5 class="fw-semibold mb-0">
+        <i class="bi bi-wallet2 me-2 text-primary"></i>Ví tiền &amp; Giải ngân
+    </h5>
+</div>
+
+<!-- Banner giải thích nghiệp vụ escrow -->
+<div class="alert alert-info d-flex gap-3 align-items-start mb-4 border-0 shadow-sm" role="alert">
+    <i class="bi bi-info-circle-fill fs-5 mt-1 flex-shrink-0"></i>
+    <div class="small">
+        <strong>Quy trình giữ tiền theo chuẩn eBay:</strong><br>
+        Khi buyer thanh toán, tiền được giữ (<span class="badge bg-warning text-dark">Đang giữ</span>) cho đến khi đơn hàng được giao thành công
+        và hết 3 ngày không có khiếu nại. Khi có khiếu nại (<span class="badge bg-danger">Đóng băng</span>), tiền bị giữ lại cho đến khi
+        khiếu nại được giải quyết. Sau đó tiền chuyển sang (<span class="badge bg-success">Đã giải ngân</span>) và bạn có thể rút.
+    </div>
+</div>
+
+<!-- 3 thẻ số dư -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-3 bg-warning bg-opacity-10">
+                        <i class="bi bi-hourglass-split fs-4 text-warning"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Đang giữ (Pending)</div>
+                        <div class="fs-5 fw-bold text-warning">@Model.PendingBalance.ToString("N0") ₫</div>
+                        <div class="text-muted" style="font-size:0.75rem">Chưa đủ điều kiện giải ngân</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-3 bg-danger bg-opacity-10">
+                        <i class="bi bi-lock-fill fs-4 text-danger"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Đóng băng (Frozen)</div>
+                        <div class="fs-5 fw-bold text-danger">@Model.FrozenBalance.ToString("N0") ₫</div>
+                        <div class="text-muted" style="font-size:0.75rem">Đang có khiếu nại chờ xử lý</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 p-3 bg-success bg-opacity-10">
+                        <i class="bi bi-check-circle-fill fs-4 text-success"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Đã giải ngân (Available)</div>
+                        <div class="fs-5 fw-bold text-success">@Model.AvailableBalance.ToString("N0") ₫</div>
+                        <div class="text-muted" style="font-size:0.75rem">Sẵn sàng để rút về tài khoản</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bảng lịch sử giao dịch -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-3 pb-2 fw-semibold">
+        <i class="bi bi-clock-history me-2 text-primary"></i>Lịch sử giao dịch Escrow
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Transactions.Count == 0)
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+                Chưa có giao dịch nào được ghi nhận.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Đơn hàng</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th>Trạng thái đơn</th>
+                            <th>Ngày thanh toán</th>
+                            <th>Giải ngân lúc</th>
+                            <th>Thời hạn giữ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.Transactions)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Order" asp-action="Detail" asp-route-id="@t.OrderId"
+                                       class="fw-semibold text-decoration-none">#@t.OrderId</a>
+                                </td>
+                                <td class="text-end fw-semibold">@t.Amount.ToString("N0") ₫</td>
+                                <td>
+                                    <span class="badge bg-@BadgeClass(t.ReleaseStatus)">
+                                        @StatusLabel(t.ReleaseStatus)
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (t.OrderStatus != null)
+                                    {
+                                        var obadge = t.OrderStatus switch
+                                        {
+                                            "Delivered" => "success",
+                                            "Shipping"  => "info text-dark",
+                                            "Confirmed" => "primary",
+                                            "Failed"    => "danger",
+                                            _           => "secondary"
+                                        };
+                                        <span class="badge bg-@obadge">@FulfillmentStatus.Label(t.OrderStatus)</span>
+                                    }
+                                </td>
+                                <td class="text-muted">@(t.PaidAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                <td class="text-muted">@(t.ReleasedAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                <td>
+                                    @if (t.ReleaseStatus == "Held" && t.HeldUntil.HasValue)
+                                    {
+                                        var remaining = t.HeldUntil.Value - DateTime.UtcNow;
+                                        if (remaining.TotalSeconds > 0)
+                                        {
+                                            <span class="text-warning fw-semibold">
+                                                <i class="bi bi-clock me-1"></i>@((int)remaining.TotalDays)n @((int)(remaining.TotalHours % 24))g nữa
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-success small">Sắp giải ngân…</span>
+                                        }
+                                    }
+                                    else if (t.ReleaseStatus == "Held" && !t.HeldUntil.HasValue)
+                                    {
+                                        <span class="text-muted small">Chờ giao hàng</span>
+                                    }
+                                    else if (t.ReleaseStatus == "Frozen")
+                                    {
+                                        <span class="text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>Tạm giữ khi có yêu cầu xử lý</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

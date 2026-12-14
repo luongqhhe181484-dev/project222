@@ -5,10 +5,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>SellerPlatform</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.10" />
+    <EmbeddedResource Include="database/OrderFulfillment.sql" LogicalName="OrderFulfillment.sql" />
+    <InternalsVisibleTo Include="OrderFulfillment.Tests" />
   </ItemGroup>
 
 </Project>

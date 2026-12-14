@@ -1,0 +1,142 @@
+@model SellerPlatform.ViewModels.BuyerOrderUpdates
+@{ Layout = null; }
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Theo dõi đơn hàng · MAVIO</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+</head>
+<body class="sh-app">
+    <main class="order-document orders">
+        <a class="order-back" asp-action="Index">← Trang mua sắm</a>
+        <header class="page-header"><h1>Theo dõi đơn hàng</h1></header>
+        @if (TempData["Success"] is string success) { <p class="alert alert-success" role="status">@success</p> }
+        @if (TempData["Error"] is string error) { <p class="alert alert-danger" role="alert">@error</p> }
+        @if (Model.Orders.Count == 0) { <p>Bạn chưa có đơn hàng.</p> }
+        @foreach (var order in Model.Orders)
+        {
+            var key = $"{order.OrderId}-{order.SellerId}";
+            <article class="card" id="order-@key">
+                <div class="order-summary">
+                    <h2>Đơn #@order.OrderId · @order.SellerName</h2>
+                    <span class="order-status" data-state="@order.Status">@FulfillmentStatus.Label(order.Status)</span>
+                </div>
+                <p>@string.Join(", ", order.Items.Select(i => $"{i.ProductTitle} × {i.Quantity}"))</p>
+                @if (order.PaymentStatus != null) { <p>@order.PaymentStatus</p> }
+                @if (order.IsComplete) { <p>Đơn hàng đã hoàn tất.</p> }
+                @if (order.Center != null) { <p>Gửi qua @order.Center</p> }
+                @if (order.Pickup)
+                {
+                    <p>Nhận tại cửa hàng</p>
+                    @if (order.Status == FulfillmentStatus.ReadyForPickup && order.PickupCode != null)
+                    {
+                        <p>Mã nhận hàng <strong class="pickup-code">@order.PickupCode</strong></p>
+                        <p class="muted">Chỉ cung cấp mã cho người bán khi bạn nhận hàng.</p>
+                    }
+                }
+                else if (order.TrackingNumber != null && order.Status != FulfillmentStatus.Cancelled)
+                {
+                    <dl class="order-fields">
+                        <dt>Mã vận đơn</dt><dd><strong>@order.TrackingNumber</strong></dd>
+                        <dt>Đơn vị giao</dt><dd>@order.Carrier</dd>
+                        @if (order.EstimatedArrival.HasValue && order.Status is FulfillmentStatus.HandedOver or FulfillmentStatus.Shipping)
+                        {
+                            <dt>Dự kiến giao</dt><dd>@order.EstimatedArrival.Value.ToString("dd/MM/yyyy")</dd>
+                        }
+                    </dl>
+                }
+                @if (order.History.Count > 0)
+                {
+                    var unread = order.History.Where(h => h.Unread).ToList();
+                    @if (unread.Count > 0)
+                    {
+                        <form asp-action="ReadUpdates" asp-route-id="@order.OrderId" method="post" class="order-actions">
+                            <strong>@unread.Count cập nhật mới</strong>
+                            <input type="hidden" name="throughId" value="@unread.Max(h => h.Id)" />
+                            <input type="hidden" name="sellerId" value="@order.SellerId" />
+                            <input type="hidden" name="page" value="@Model.Page" />
+                            <button type="submit" class="btn btn-outline">Đánh dấu đã đọc</button>
+                        </form>
+                    }
+                    <details class="order-timeline">
+                        <summary>Lịch sử xử lý · @order.History[0].LocalTime</summary>
+                        <ol class="order-history">
+                            @foreach (var entry in order.History)
+                            {
+                                <li>@(entry.Description ?? FulfillmentStatus.Label(entry.ToStatus))
+                                    <time class="muted" datetime="@entry.ChangedAt.ToString("o")">@entry.LocalTime</time>
+                                </li>
+                            }
+                        </ol>
+                    </details>
+                }
+                @if (order.CancellationPending)
+                {
+                    <p>Đang chờ cửa hàng phản hồi yêu cầu hủy trước @order.RespondBy?.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM/yyyy").</p>
+                }
+                @if (order.CanRequestCancellation || order.CanReturn)
+                {
+                    var cancel = order.CanRequestCancellation;
+                    <details class="order-request">
+                        <summary>@(cancel ? "Yêu cầu hủy đơn" : "Yêu cầu trả hàng")</summary>
+                        <form asp-action="OrderRequest" asp-route-id="@order.OrderId" method="post">
+                            <input type="hidden" name="sellerId" value="@order.SellerId" />
+                            <input type="hidden" name="operation" value="@(cancel ? "RequestCancellation" : "RequestReturn")" />
+                            <label for="reason-@key">Lý do áp dụng cho toàn bộ sản phẩm của cửa hàng trong đơn</label>
+                            <select class="form-control" id="reason-@key" name="reason" required>
+                                <option value="">Chọn lý do</option>
+                                @if (cancel || order.CanChangeMind) { <option value="ChangedMind">Đổi ý</option> }
+                                @if (cancel)
+                                {
+                                    <option value="CheckoutMistake">Đặt nhầm</option>
+                                    @if (order.Pickup) { <option value="CannotCollect">Không thể đến nhận</option> }
+                                }
+                                else
+                                {
+                                    <option value="Damaged">Hàng hư hỏng</option>
+                                    <option value="NotAsDescribed">Hàng không đúng mô tả</option>
+                                }
+                            </select>
+                            <button class="btn btn-primary" type="submit">Gửi yêu cầu</button>
+                        </form>
+                    </details>
+                }
+                @if (order.ReturnStatus == "Requested") { <p>Đang chờ cửa hàng duyệt trả hàng.</p> }
+                @if (order.ReturnTrackingNumber != null)
+                {
+                    <p>Mã trả hàng <strong>@order.ReturnTrackingNumber</strong></p>
+                    @if (order.ReturnStatus is "Approved" or "InTransit")
+                    {
+                        <div class="order-actions">
+                            <a class="btn btn-outline" asp-action="ReturnLabel" asp-route-id="@order.OrderId"
+                               asp-route-sellerId="@order.SellerId">In phiếu gửi trả</a>
+                            @if (order.ReturnStatus == "Approved")
+                            {
+                                <form asp-action="OrderRequest" asp-route-id="@order.OrderId" method="post">
+                                    <input type="hidden" name="sellerId" value="@order.SellerId" />
+                                    <input type="hidden" name="operation" value="SendReturn" />
+                                    <button class="btn btn-primary" type="submit">Tôi đã gửi trả hàng</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                }
+                @if (order.RefundStatus is "RefundPending" or "Review")
+                {
+                    <p>@(order.RefundStatus == "Review" ? "Đơn hàng đang chờ đối soát giữa các cửa hàng." : "Đơn hàng đang chờ hoàn tiền.")</p>
+                }
+            </article>
+        }
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pager" aria-label="Phân trang đơn mua">
+                @if (Model.Page > 1) { <a asp-action="OrderUpdates" asp-route-page="@(Model.Page - 1)">Trang trước</a> }
+                <span>Trang @Model.Page / @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages) { <a asp-action="OrderUpdates" asp-route-page="@(Model.Page + 1)">Trang sau</a> }
+            </nav>
+        }
+    </main>
+</body>
+</html>

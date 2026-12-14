@@ -22,6 +22,12 @@ public class Bid
     [Column("bidTime", TypeName = "datetime")]
     public DateTime? BidTime { get; set; }
 
+    /// <summary>
+    /// Giá tối đa người mua sẵn sàng trả — hệ thống tự động đặt lệnh Proxy Bidding đến mức này
+    /// </summary>
+    [Column("maxAmount", TypeName = "decimal(10,2)")]
+    public decimal? MaxAmount { get; set; }
+
     [ForeignKey(nameof(ProductId))]
     public virtual Product? Product { get; set; }
 

@@ -1,0 +1,51 @@
+@model SellerPlatform.ViewModels.OrderDetailViewModel
+
+@if (Model.CancellationPending)
+{
+    <section class="card">
+        <h2>Người mua yêu cầu hủy đơn</h2>
+        <p>@Model.CancellationReason · Phản hồi trước @Model.RespondBy?.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM/yyyy")</p>
+        <div class="order-actions">
+            <form asp-action="ResolveCancellation" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                <input type="hidden" name="accept" value="true" />
+                <button type="submit" class="btn btn-danger">Đồng ý hủy</button>
+            </form>
+            <form asp-action="ResolveCancellation" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                <input type="hidden" name="accept" value="false" />
+                <button type="submit" class="btn btn-outline">Từ chối yêu cầu</button>
+            </form>
+        </div>
+    </section>
+}
+@if (Model.ReturnStatus != null)
+{
+    <section class="card">
+        <h2>Trả hàng</h2>
+        <p>@Model.ReturnReason</p>
+        @if (Model.ReturnTrackingNumber != null) { <p>Mã trả hàng <strong>@Model.ReturnTrackingNumber</strong></p> }
+        @switch (Model.ReturnStatus)
+        {
+            case "Requested":
+                <p>Địa chỉ mặc định của cửa hàng sẽ được in trên phiếu gửi trả cho người mua.</p>
+                <form asp-action="ApproveReturn" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                    <button type="submit" class="btn btn-primary">Duyệt trả hàng và cấp phiếu</button>
+                </form>
+                break;
+            case "Approved":
+                <p>Chờ người mua gửi trả hàng.</p>
+                break;
+            case "InTransit":
+                <form asp-action="ReceiveReturn" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                    <button type="submit" class="btn btn-primary">Xác nhận đã nhận lại hàng</button>
+                </form>
+                break;
+            case "Received":
+                <p>Đã nhận lại hàng.</p>
+                break;
+        }
+    </section>
+}
+@if (Model.RefundStatus is "RefundPending" or "Review")
+{
+    <p class="alert alert-warning">@(Model.RefundStatus == "Review" ? "Chờ đối soát thanh toán giữa các cửa hàng." : "Đang chờ hoàn tiền cho người mua.")</p>
+}

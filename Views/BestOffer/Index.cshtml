@@ -1,0 +1,229 @@
+@model SellerPlatform.ViewModels.BestOfferListViewModel
+@{
+    ViewData["Title"] = "Quản lý Trả giá (Best Offer)";
+
+    string StatusBadge(string s) => s switch
+    {
+        "Pending"   => "warning text-dark",
+        "Accepted"  => "success",
+        "Declined"  => "secondary",
+        "Countered" => "info text-dark",
+        "Expired"   => "light text-muted border",
+        _           => "secondary"
+    };
+    string StatusLabel(string s) => s switch
+    {
+        "Pending"   => "Chờ phản hồi",
+        "Accepted"  => "Đã chấp nhận",
+        "Declined"  => "Đã từ chối",
+        "Countered" => "Đã phản hồi giá",
+        "Expired"   => "Hết hạn",
+        _           => s
+    };
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-semibold mb-0">
+        <i class="bi bi-tags me-2 text-primary"></i>Trả giá (Best Offer)
+        @if (Model.PendingCount > 0)
+        {
+            <span class="badge bg-danger ms-1">@Model.PendingCount</span>
+        }
+    </h5>
+</div>
+
+<!-- Lọc trạng thái -->
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    @foreach (var (val, lbl) in new[] { ("", "Tất cả"), ("Pending", "Chờ phản hồi"), ("Accepted", "Đã chấp nhận"), ("Countered", "Đã phản hồi") })
+    {
+        <a asp-action="Index" asp-route-status="@val"
+           class="btn btn-sm @(Model.StatusFilter == val || (val == "" && Model.StatusFilter == null) ? "btn-primary" : "btn-outline-secondary")">
+            @lbl
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        @if (!Model.Offers.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-tags fs-1 d-block mb-2 opacity-25"></i>
+                Chưa có offer nào.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:52px"></th>
+                            <th>Sản phẩm</th>
+                            <th>Buyer</th>
+                            <th class="text-end">Giá niêm yết</th>
+                            <th class="text-end">Giá đề nghị</th>
+                            <th class="text-center">% Giá</th>
+                            <th>Trạng thái</th>
+                            <th>Hết hạn</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in Model.Offers)
+                        {
+                            <tr class="@(o.Status == "Pending" && !o.IsExpired ? "table-warning bg-opacity-25" : "")">
+                                <td>
+                                    @if (!string.IsNullOrEmpty(o.ProductImage))
+                                    {
+                                        <img src="@o.ProductImage" class="rounded" style="width:44px;height:44px;object-fit:cover" />
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@o.ProductTitle</div>
+                                    @if (!string.IsNullOrEmpty(o.BuyerNote))
+                                    {
+                                        <div class="text-muted" style="font-size:0.75rem">"@o.BuyerNote"</div>
+                                    }
+                                </td>
+                                <td>@o.BuyerName</td>
+                                <td class="text-end">@o.ListedPrice.ToString("N0") ₫</td>
+                                <td class="text-end fw-semibold">@o.OfferAmount.ToString("N0") ₫</td>
+                                <td class="text-center">
+                                    @{
+                                        var pctClass = o.OfferPercent >= 90 ? "success" : o.OfferPercent >= 70 ? "warning text-dark" : "danger";
+                                    }
+                                    <span class="badge bg-@pctClass">@o.OfferPercent%</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-@StatusBadge(o.IsExpired && o.Status == "Pending" ? "Expired" : o.Status)">
+                                        @StatusLabel(o.IsExpired && o.Status == "Pending" ? "Expired" : o.Status)
+                                    </span>
+                                    @if (o.CounterAmount.HasValue)
+                                    {
+                                        <div class="text-muted" style="font-size:0.75rem">Phản hồi: @o.CounterAmount!.Value.ToString("N0") ₫</div>
+                                    }
+                                </td>
+                                <td class="text-muted" style="font-size:0.75rem">
+                                    @(o.ExpiresAt?.ToString("dd/MM HH:mm") ?? "—")
+                                </td>
+                                <td class="text-center">
+                                    @if (o.Status == "Pending" && !o.IsExpired)
+                                    {
+                                        <button class="btn btn-xs btn-success py-0 px-2"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#respondModal"
+                                                data-offer-id="@o.Id"
+                                                data-product="@o.ProductTitle"
+                                                data-offer="@o.OfferAmount"
+                                                data-price="@o.ListedPrice">
+                                            Phản hồi
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang -->
+            @if (Model.TotalPages > 1)
+            {
+                <div class="d-flex justify-content-center py-3">
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.Page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-status="@Model.StatusFilter">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<!-- Modal phản hồi offer -->
+<div class="modal fade" id="respondModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Respond" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="OfferId" id="modalOfferId" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold"><i class="bi bi-chat-left-dots me-2"></i>Phản hồi Offer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border small mb-3" id="modalOfferSummary"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Hành động</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="Action" id="actionAccept" value="accept" checked />
+                                <label class="form-check-label text-success fw-semibold" for="actionAccept">✅ Chấp nhận</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="Action" id="actionDecline" value="decline" />
+                                <label class="form-check-label text-secondary fw-semibold" for="actionDecline">❌ Từ chối</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="Action" id="actionCounter" value="counter" />
+                                <label class="form-check-label text-info fw-semibold" for="actionCounter">↩ Phản hồi giá</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="counterGroup" class="mb-3 d-none">
+                        <label class="form-label fw-semibold">Giá phản hồi (₫)</label>
+                        <input type="number" name="CounterAmount" class="form-control" min="0" step="1000"
+                               placeholder="Nhập giá bạn muốn đề nghị lại…" />
+                        <div class="form-text">Phải thấp hơn giá niêm yết và cao hơn giá buyer đề nghị.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú cho buyer (tùy chọn)</label>
+                        <textarea name="Note" class="form-control" rows="2" placeholder="Lý do từ chối, điều kiện đặc biệt…"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Gửi phản hồi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('respondModal').addEventListener('show.bs.modal', function (e) {
+    const btn = e.relatedTarget;
+    document.getElementById('modalOfferId').value = btn.dataset.offerId;
+    document.getElementById('modalOfferSummary').innerHTML =
+        `<strong>${btn.dataset.product}</strong><br>
+         Giá niêm yết: <strong>${Number(btn.dataset.price).toLocaleString('vi-VN')} ₫</strong>
+         &nbsp;|&nbsp; Buyer đề nghị: <strong class="text-warning">${Number(btn.dataset.offer).toLocaleString('vi-VN')} ₫</strong>`;
+});
+
+document.querySelectorAll('input[name="Action"]').forEach(r => {
+    r.addEventListener('change', function () {
+        document.getElementById('counterGroup').classList.toggle('d-none', this.value !== 'counter');
+    });
+});
+</script>
+}

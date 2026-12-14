@@ -1,0 +1,123 @@
+@model SellerPlatform.ViewModels.AuctionListViewModel
+@{
+    ViewData["Title"] = "Quản lý Đấu giá";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-semibold mb-0">
+        <i class="bi bi-hammer me-2 text-primary"></i>Phiên Đấu giá (@Model.TotalCount)
+    </h5>
+    <a asp-controller="Product" asp-action="Create" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Tạo đấu giá mới
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        @if (!Model.Auctions.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-hammer fs-1 d-block mb-2 opacity-25"></i>
+                Chưa có phiên đấu giá nào. <a asp-controller="Product" asp-action="Create">Tạo ngay</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:52px"></th>
+                            <th>Sản phẩm</th>
+                            <th class="text-end">Giá khởi điểm</th>
+                            <th class="text-end">Giá hiện tại</th>
+                            <th class="text-center">Lượt bid</th>
+                            <th>Trạng thái</th>
+                            <th>Kết thúc</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.Auctions)
+                        {
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(a.ProductImage))
+                                    {
+                                        <img src="@a.ProductImage" class="rounded" style="width:44px;height:44px;object-fit:cover" />
+                                    }
+                                </td>
+                                <td class="fw-semibold">@a.ProductTitle</td>
+                                <td class="text-end">@a.StartPrice.ToString("N0") ₫</td>
+                                <td class="text-end fw-bold @(a.CurrentBid.HasValue ? "text-success" : "text-muted")">
+                                    @(a.CurrentBid.HasValue ? a.CurrentBid.Value.ToString("N0") + " ₫" : "Chưa có bid")
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary rounded-pill">@a.BidCount</span>
+                                </td>
+                                <td>
+                                    @if (a.IsActive)
+                                    {
+                                        <span class="badge bg-success">Đang diễn ra</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Đã kết thúc</span>
+                                    }
+                                    @if (a.ReservePrice.HasValue)
+                                    {
+                                        <span class="badge @(a.ReserveMet ? "bg-success" : "bg-warning text-dark") ms-1" title="Giá sàn">
+                                            @(a.ReserveMet ? "Đạt sàn" : "Chưa đạt sàn")
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-muted">
+                                    @if (a.AuctionEndTime.HasValue)
+                                    {
+                                        @a.AuctionEndTime.Value.ToString("dd/MM/yyyy HH:mm")
+                                        if (a.IsActive)
+                                        {
+                                            var remaining = a.AuctionEndTime.Value - DateTime.UtcNow;
+                                            <div class="text-warning small"><i class="bi bi-clock me-1"></i>Còn @((int)remaining.TotalHours)g @((int)(remaining.TotalMinutes % 60))ph</div>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Detail" asp-route-id="@a.ProductId"
+                                       class="btn btn-sm btn-outline-primary py-0 px-2">
+                                        <i class="bi bi-eye me-1"></i>Chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <div class="d-flex justify-content-center py-3">
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.Page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+    </div>
+</div>

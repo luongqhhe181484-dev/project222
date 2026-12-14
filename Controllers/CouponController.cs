@@ -56,6 +56,39 @@ public class CouponController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Validate()
+    {
+        var sellerId = GetSellerId();
+        var vm = await _couponService.GetValidateFormAsync(sellerId);
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Validate(CouponValidateViewModel vm, string? actionType = "validate")
+    {
+        var sellerId = GetSellerId();
+        var form = await _couponService.GetValidateFormAsync(sellerId);
+        vm.Products = form.Products;
+
+        if (!ModelState.IsValid) return View(vm);
+
+        vm.Result = actionType == "apply"
+            ? await _couponService.ApplyAsync(sellerId, vm.Code, vm.ProductId, vm.OrderAmount)
+            : await _couponService.ValidateAsync(sellerId, vm.Code, vm.ProductId, vm.OrderAmount);
+
+        return View(vm);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Check(string code, int? productId = null, decimal? orderAmount = null)
+    {
+        var sellerId = GetSellerId();
+        var result = await _couponService.ValidateAsync(sellerId, code, productId, orderAmount);
+        return Json(result);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)

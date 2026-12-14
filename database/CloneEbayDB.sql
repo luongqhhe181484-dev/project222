@@ -176,6 +176,58 @@ CREATE TABLE [Store] (
 END
 GO
 
+-- ============================================================================
+-- ESCROW: Thêm 3 cột giữ tiền vào bảng Payment (chạy 1 lần khi upgrade)
+-- ============================================================================
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Payment') AND name = 'releaseStatus')
+BEGIN
+    ALTER TABLE [Payment] ADD [releaseStatus] NVARCHAR(20) NULL;
+    ALTER TABLE [Payment] ADD [heldUntil]     DATETIME     NULL;
+    ALTER TABLE [Payment] ADD [releasedAt]    DATETIME     NULL;
+END
+GO
+
+-- ============================================================================
+-- BEST OFFER: Bảng lưu offer của buyer gửi cho seller (Best Offer eBay feature)
+-- ============================================================================
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(N'[BestOffer]') AND type = 'U')
+BEGIN
+    CREATE TABLE [BestOffer] (
+        [id]           INT            NOT NULL IDENTITY(1,1) PRIMARY KEY,
+        [productId]    INT            NULL,
+        [buyerId]      INT            NULL,
+        [offerAmount]  DECIMAL(10,2)  NOT NULL,
+        [status]       NVARCHAR(20)   NOT NULL DEFAULT 'Pending',
+        [counterAmount] DECIMAL(10,2) NULL,
+        [buyerNote]    NVARCHAR(500)  NULL,
+        [sellerNote]   NVARCHAR(500)  NULL,
+        [createdAt]    DATETIME       NOT NULL DEFAULT GETDATE(),
+        [expiresAt]    DATETIME       NULL,
+        [respondedAt]  DATETIME       NULL,
+        CONSTRAINT [FK_BestOffer_Product] FOREIGN KEY ([productId]) REFERENCES [Product]([id]),
+        CONSTRAINT [FK_BestOffer_Buyer]   FOREIGN KEY ([buyerId])   REFERENCES [User]([id])
+    );
+END
+GO
+
+-- ALTER TABLE Product: thêm cột hỗ trợ Auction + BestOffer + Scheduled Listing
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'startPrice')
+BEGIN
+    ALTER TABLE [Product] ADD [startPrice]      DECIMAL(10,2) NULL;
+    ALTER TABLE [Product] ADD [reservePrice]    DECIMAL(10,2) NULL;
+    ALTER TABLE [Product] ADD [allowBestOffer]  BIT           NULL;
+    ALTER TABLE [Product] ADD [minOfferPercent] INT           NULL;
+    ALTER TABLE [Product] ADD [publishAt]       DATETIME      NULL;
+END
+GO
+
+-- ALTER TABLE Bid: thêm cột maxAmount để hỗ trợ Proxy Bidding
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Bid') AND name = 'maxAmount')
+BEGIN
+    ALTER TABLE [Bid] ADD [maxAmount] DECIMAL(10,2) NULL;
+END
+GO
+
 -- Các Index hỗ trợ Dashboard tải nhanh khi Seller có hàng trăm sản phẩm & đơn hàng
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Product_SellerId')
     CREATE INDEX IX_Product_SellerId ON [Product]([sellerId]);
@@ -261,5 +313,53 @@ BEGIN
 
     INSERT INTO [Address] ([userId], [fullName], [phone], [street], [city], [state], [country], [isDefault])
     VALUES (@AdminId, N'Quản Trị Hệ Thống', N'0912345678', N'01 Tràng Tiền', N'Hà Nội', N'Hà Nội', N'Việt Nam', 1);
+END
+GO
+
+
+-- ============================================================
+-- Migration: eBay Business Logic columns (taido12358 - TV2)
+-- Added: 2026-12-14
+-- ============================================================
+
+-- Tình trạng sản phẩm (eBay bắt buộc)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'condition')
+BEGIN
+    ALTER TABLE [Product] ADD [condition] NVARCHAR(20) NULL;
+END
+GO
+
+-- Thời lượng đấu giá theo ngày (1/3/5/7/10)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'auctionDurationDays')
+BEGIN
+    ALTER TABLE [Product] ADD [auctionDurationDays] INT NULL;
+END
+GO
+
+-- Ngưỡng tự động chấp nhận BestOffer (% giá niêm yết)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'autoAcceptPercent')
+BEGIN
+    ALTER TABLE [Product] ADD [autoAcceptPercent] INT NULL;
+END
+GO
+
+-- Chính sách trả hàng
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'returnPolicy')
+BEGIN
+    ALTER TABLE [Product] ADD [returnPolicy] NVARCHAR(20) NULL;
+END
+GO
+
+-- Hình thức vận chuyển
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'shippingType')
+BEGIN
+    ALTER TABLE [Product] ADD [shippingType] NVARCHAR(20) NULL;
+END
+GO
+
+-- Phí vận chuyển cố định
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'shippingCost')
+BEGIN
+    ALTER TABLE [Product] ADD [shippingCost] DECIMAL(10,2) NULL;
 END
 GO

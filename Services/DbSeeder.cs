@@ -179,6 +179,11 @@ public static class DbSeeder
 
     private static async Task EnsureSchemaUpdatesAsync(CloneEbayDbContext db)
     {
+        // Dùng chung bản nâng cấp cho CSDL đã tạo bằng SQL hoặc EnsureCreated.
+        await using var schema = typeof(DbSeeder).Assembly.GetManifestResourceStream("OrderFulfillment.sql")!;
+        using var reader = new StreamReader(schema);
+        await db.Database.ExecuteSqlRawAsync(await reader.ReadToEndAsync());
+
         const string sql = @"
 IF COL_LENGTH('dbo.Review', 'sellerReply') IS NULL
     ALTER TABLE dbo.[Review] ADD [sellerReply] NVARCHAR(MAX) NULL;
@@ -309,6 +314,11 @@ END";
 
             db.OrderTables.AddRange(o1, o2, o3, o4, o5, o6, oOther);
             await db.SaveChangesAsync();
+            db.Payments.Add(new Payment
+            {
+                OrderId = o5.Id, UserId = buyer.Id, Amount = o5.TotalPrice, Method = "Demo",
+                Status = "Paid", PaidAt = now, ReleaseStatus = "Held"
+            });
 
             db.OrderItems.AddRange(
                 new OrderItem { OrderId = o1.Id, ProductId = p1.Id, Quantity = 1, UnitPrice = p1.Price },

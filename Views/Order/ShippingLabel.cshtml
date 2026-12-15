@@ -1,108 +1,36 @@
-@model SellerPlatform.ViewModels.ShippingLabelViewModel
-@{
-    ViewData["Title"] = $"Phiếu vận chuyển - Đơn #{Model.OrderId}";
-}
-
-<style>
-    .shipping-label-sheet {
-        max-width: 760px;
-        margin: 0 auto;
-        background: #fff;
-        border: 2px dashed #334155;
-        border-radius: 10px;
-        padding: 24px;
-    }
-    .barcode-box {
-        font-family: "Courier New", monospace;
-        letter-spacing: 3px;
-        font-size: 1.25rem;
-        font-weight: 700;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        padding: 10px 16px;
-        text-align: center;
-        border-radius: 6px;
-    }
-    @@media print {
-        .no-print, header, nav, aside, .sidebar, footer {
-            display: none !important;
-        }
-        body {
-            background: #fff !important;
-        }
-        .shipping-label-sheet {
-            border: 2px solid #000;
-            max-width: 100%;
-            margin: 0;
-        }
-    }
-</style>
-
-<div class="d-flex justify-content-between align-items-center mb-3 no-print">
-    <a asp-action="Detail" asp-route-id="@Model.OrderId" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Quay lại đơn hàng
-    </a>
-    <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">
-        <i class="bi bi-printer me-1"></i>In phiếu ngay
-    </button>
-</div>
-
-<div class="shipping-label-sheet shadow-sm">
-    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
-        <div>
-            <h4 class="fw-bold mb-1">@Model.Carrier</h4>
-            <div class="text-muted small">Phiếu giao hàng giả lập • Đơn hàng #@Model.OrderId</div>
-        </div>
-        <div class="text-end">
-            <span class="badge bg-dark fs-6">@Model.PaymentMethod</span>
-            <div class="small text-muted mt-1">Ngày đặt: @Model.OrderDate?.ToString("dd/MM/yyyy HH:mm")</div>
-        </div>
-    </div>
-
-    <div class="barcode-box mb-3">
-        @Model.TrackingNumber
-    </div>
-
-    <div class="row g-3 border-bottom pb-3 mb-3">
-        <div class="col-md-6">
-            <div class="small text-uppercase text-muted fw-bold mb-1">Người gửi (Shop)</div>
-            <div class="fw-semibold">@Model.StoreName</div>
-            <div class="small text-muted">@Model.SellerAddress</div>
-        </div>
-        <div class="col-md-6">
-            <div class="small text-uppercase text-muted fw-bold mb-1">Người nhận</div>
-            <div class="fw-semibold">@Model.BuyerName (@Model.BuyerPhone)</div>
-            <div class="small text-muted">@Model.ShippingAddress</div>
-        </div>
-    </div>
-
-    <table class="table table-sm table-bordered mb-3">
-        <thead class="table-light">
-            <tr>
-                <th>Sản phẩm</th>
-                <th class="text-center" style="width:80px">SL</th>
-                <th class="text-end" style="width:140px">Đơn giá</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.Items)
-            {
-                <tr>
-                    <td>@item.ProductTitle</td>
-                    <td class="text-center">x@(item.Quantity)</td>
-                    <td class="text-end">@item.UnitPrice.ToString("N0") ₫</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    <div class="d-flex justify-content-between align-items-center pt-2">
-        <div class="small text-muted">
-            Dự kiến giao: <strong>@(Model.EstimatedArrival?.ToString("dd/MM/yyyy") ?? "—")</strong>
-        </div>
-        <div class="fs-5 fw-bold text-primary">
-            Thu hộ / Tổng đơn: @(Model.PaymentMethod == "COD" ? Model.TotalPrice.ToString("N0") + " ₫" : "0 ₫ (Đã thanh toán)")
-        </div>
-    </div>
-</div>
-
+@model SellerPlatform.ViewModels.OrderDetailViewModel
+@{ Layout = null; }
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiáº¿u váº­n chuyá»ƒn @Model.TrackingNumber</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" />
+</head>
+<body class="sh-app order-paper">
+    <main class="order-document">
+        <nav class="order-print-controls" aria-label="Thao tÃ¡c vá»›i phiáº¿u">
+            <a class="btn btn-outline" asp-action="Detail" asp-route-id="@Model.OrderId">â† ÄÆ¡n bÃ¡n #@Model.OrderId</a>
+            <button class="btn btn-primary" type="button" onclick="window.print()">In phiáº¿u</button>
+        </nav>
+        <article class="card orders">
+            <h1>Phiáº¿u váº­n chuyá»ƒn</h1>
+            <p>@Model.Carrier</p>
+            <dl class="order-fields">
+                <dt>MÃ£ váº­n Ä‘Æ¡n</dt><dd><strong>@Model.TrackingNumber</strong></dd>
+                <dt>MÃ£ Ä‘Æ¡n hÃ ng</dt><dd>#@Model.OrderId</dd>
+                <dt>NgÆ°á»i mua</dt><dd>@Model.BuyerName</dd>
+                @if (Model.Center != null) { <dt>Tuyáº¿n gá»­i</dt><dd>@Model.Center</dd> }
+                <dt>NgÆ°á»i nháº­n</dt><dd>@(Model.Recipient ?? Model.Center ?? Model.BuyerName)</dd>
+                <dt>Äá»‹a chá»‰ giao</dt><dd>@Model.ShippingAddress</dd>
+                @if (Model.Phone != null) { <dt>Äiá»‡n thoáº¡i</dt><dd>@Model.Phone</dd> }
+            </dl>
+            <table class="table"><thead><tr><th>Sáº£n pháº©m</th><th>Sá»‘ lÆ°á»£ng</th></tr></thead>
+                <tbody>@foreach (var item in Model.Items)
+                { <tr><td>@item.ProductTitle</td><td>@item.Quantity</td></tr> }</tbody>
+            </table>
+        </article>
+    </main>
+</body>
+</html>

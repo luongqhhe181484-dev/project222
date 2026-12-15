@@ -1,155 +1,183 @@
 @model SellerPlatform.ViewModels.OrderDetailViewModel
 @{
-    ViewData["Title"] = $"Đơn hàng #{Model.OrderId}";
-    var badgeClass = Model.Status switch
+    ViewData["Title"] = $"ÄÆ¡n bÃ¡n #{Model.OrderId}";
+    var next = FulfillmentStatus.Next(Model.Status, Model.Pickup, Model.Route);
+    var action = Model.Status switch
     {
-        "Delivered" => "success", "Shipping" => "primary", "Confirmed" => "info",
-        "Pending" => "warning", "Failed" => "danger", _ => "secondary"
-    };
-    var statusLabel = Model.Status switch
-    {
-        "Delivered" => "Thành công", "Shipping" => "Đang giao", "Confirmed" => "Đã xác nhận",
-        "Pending" => "Chờ xác nhận", "Failed" => "Thất bại", _ => Model.Status
+        FulfillmentStatus.Pending => "XÃ¡c nháº­n Ä‘Æ¡n hÃ ng",
+        FulfillmentStatus.Confirmed when Model.Pickup => "Sáºµn sÃ ng cho khÃ¡ch nháº­n",
+        FulfillmentStatus.Confirmed => "ÄÃ£ Ä‘Ã³ng gÃ³i",
+        FulfillmentStatus.Packed => "BÃ n giao váº­n chuyá»ƒn",
+        FulfillmentStatus.HandedOver => "Báº¯t Ä‘áº§u giao hÃ ng",
+        FulfillmentStatus.ReadyForPickup => "XÃ¡c nháº­n Ä‘Ã£ nháº­n hÃ ng",
+        _ => "LÆ°u káº¿t quáº£ giao hÃ ng"
     };
 }
+@section Styles { <link rel="stylesheet" href="~/css/orders.css" asp-append-version="true" /> }
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div class="d-flex align-items-center gap-2">
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
-        <h5 class="fw-semibold mb-0">Đơn hàng #@Model.OrderId</h5>
-        <span class="badge bg-@badgeClass@(badgeClass == "warning" ? " text-dark" : "")">@statusLabel</span>
-    </div>
-    @if (Model.Status != "Failed")
-    {
-        <a asp-action="ShippingLabel" asp-route-id="@Model.OrderId" target="_blank" class="btn btn-sm btn-outline-primary">
-            <i class="bi bi-printer me-1"></i>In phiếu vận chuyển
-        </a>
-    }
-</div>
-
-<div class="row g-3">
-    <!-- Thông tin đơn hàng -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold border-0 pt-3">
-                <i class="bi bi-person-circle me-2 text-primary"></i>Thông tin khách hàng
-            </div>
-            <div class="card-body">
-                <dl class="row mb-0 small">
-                    <dt class="col-5 text-muted">Khách hàng</dt>
-                    <dd class="col-7 fw-semibold">@Model.BuyerName</dd>
-                    @if (Model.BuyerEmail != null)
-                    {
-                        <dt class="col-5 text-muted">Email</dt>
-                        <dd class="col-7">@Model.BuyerEmail</dd>
-                    }
-                    <dt class="col-5 text-muted">Ngày đặt</dt>
-                    <dd class="col-7">@Model.OrderDate?.ToString("dd/MM/yyyy HH:mm")</dd>
-                    @if (Model.ShippingAddress != null)
-                    {
-                        <dt class="col-5 text-muted">Địa chỉ</dt>
-                        <dd class="col-7">@Model.ShippingAddress</dd>
-                    }
-                </dl>
-            </div>
-        </div>
-
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold border-0 pt-3">
-                <i class="bi bi-credit-card me-2 text-primary"></i>Thanh toán
-            </div>
-            <div class="card-body">
-                <dl class="row mb-0 small">
-                    <dt class="col-5 text-muted">Phương thức</dt>
-                    <dd class="col-7">@(Model.PaymentMethod ?? "—")</dd>
-                    <dt class="col-5 text-muted">Trạng thái</dt>
-                    <dd class="col-7">@(Model.PaymentStatus ?? "—")</dd>
-                    @if (Model.TrackingNumber != null)
-                    {
-                        <dt class="col-5 text-muted">Mã vận đơn</dt>
-                        <dd class="col-7 fw-semibold">@Model.TrackingNumber</dd>
-                    }
-                </dl>
-            </div>
-        </div>
-
-        <!-- Cập nhật trạng thái -->
-        @if (Model.AllowedNextStatuses.Any())
-        {
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white fw-semibold border-0 pt-3">
-                    <i class="bi bi-arrow-repeat me-2 text-primary"></i>Cập nhật trạng thái
-                </div>
-                <div class="card-body">
-                    <form asp-action="UpdateStatus" asp-route-id="@Model.OrderId" method="post">
-                        @Html.AntiForgeryToken()
-                        <select name="newStatus" class="form-select form-select-sm mb-2">
-                            @foreach (var s in Model.AllowedNextStatuses)
+<div class="orders">
+    <a asp-action="Index" class="order-back">â† Danh sÃ¡ch Ä‘Æ¡n bÃ¡n</a>
+    <header class="page-header">
+        <h1>ÄÆ¡n bÃ¡n #@Model.OrderId</h1>
+        <span class="order-status" data-state="@Model.Status">@FulfillmentStatus.Label(Model.Status)</span>
+    </header>
+    <div class="order-columns">
+        <div>
+            <section class="card">
+                <h2>Sáº£n pháº©m trong Ä‘Æ¡n</h2>
+                <div class="order-scroll">
+                    <table class="table table-hover table-striped align-middle">
+                        <thead><tr><th>Sáº£n pháº©m</th><th>SL</th><th>ÄÆ¡n giÃ¡</th><th>ThÃ nh tiá»n</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
                             {
-                                var label = s switch
-                                {
-                                    "Confirmed" => "Xác nhận đơn",
-                                    "Shipping" => "Bắt đầu giao hàng",
-                                    "Delivered" => "Đã giao thành công",
-                                    "Failed" => "Đánh dấu thất bại",
-                                    _ => s
-                                };
-                                <option value="@s">@label</option>
+                                <tr><td>@if (!string.IsNullOrEmpty(item.ImageUrl))
+                                    { <img class="order-thumb" src="@item.ImageUrl" alt="" loading="lazy" /> }
+                                    @item.ProductTitle</td><td>@item.Quantity</td><td class="money">@item.UnitPrice.ToString("N0") â‚«</td>
+                                    <td class="money">@item.Subtotal.ToString("N0") â‚«</td></tr>
                             }
-                        </select>
-                        <button type="submit" class="btn btn-primary btn-sm w-100">
-                            <i class="bi bi-check2 me-1"></i>Cập nhật
-                        </button>
-                    </form>
+                        </tbody>
+                        <tfoot><tr><th colspan="3">Tá»•ng tiá»n</th><td class="money"><strong>@Model.TotalPrice?.ToString("N0") â‚«</strong></td></tr></tfoot>
+                    </table>
                 </div>
-            </div>
-        }
-    </div>
-
-    <!-- Danh sách sản phẩm -->
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white fw-semibold border-0 pt-3">
-                <i class="bi bi-box-seam me-2 text-primary"></i>Sản phẩm trong đơn
-            </div>
-            <div class="card-body p-0">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Sản phẩm</th>
-                            <th class="text-center">SL</th>
-                            <th class="text-end">Đơn giá</th>
-                            <th class="text-end">Thành tiền</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.Items)
+            </section>
+            <section class="card">
+                <h2>Lá»‹ch sá»­ xá»­ lÃ½</h2>
+                @if (Model.History.Count == 0)
+                {
+                    <p class="muted">ChÆ°a cÃ³ thao tÃ¡c nÃ o Ä‘Æ°á»£c ghi nháº­n.</p>
+                }
+                else
+                {
+                    <ol class="order-history">
+                        @foreach (var entry in Model.History)
                         {
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        @if (item.ImageUrl != null)
-                                        {
-                                            <img src="@item.ImageUrl" alt="@item.ProductTitle" class="rounded"
-                                                 style="width:40px;height:40px;object-fit:cover" loading="lazy">
-                                        }
-                                        <span class="fw-semibold small">@item.ProductTitle</span>
-                                    </div>
-                                </td>
-                                <td class="text-center">x@(item.Quantity)</td>
-                                <td class="text-end">@item.UnitPrice.ToString("N0") ₫</td>
-                                <td class="text-end fw-semibold">@item.Subtotal.ToString("N0") ₫</td>
-                            </tr>
+                            <li>
+                                <strong>@(entry.Description ?? FulfillmentStatus.Label(entry.ToStatus))</strong>
+                                <p class="muted"><time datetime="@entry.ChangedAt.ToString("o")">@entry.LocalTime</time></p>
+                                @if (entry.Note != null) { <p class="order-note">@entry.Note</p> }
+                            </li>
                         }
-                    </tbody>
-                    <tfoot class="table-light">
-                        <tr>
-                            <td colspan="3" class="text-end fw-bold">Tổng cộng</td>
-                            <td class="text-end fw-bold text-primary fs-6">@Model.TotalPrice?.ToString("N0") ₫</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
+                    </ol>
+                }
+            </section>
+        </div>
+        <div>
+            <section class="card">
+                <h2>NgÆ°á»i nháº­n vÃ  váº­n chuyá»ƒn</h2>
+                <dl class="order-fields">
+                    <dt>NgÆ°á»i mua</dt><dd>@Model.BuyerName</dd>
+                    @if (Model.BuyerEmail != null) { <dt>Email</dt><dd>@Model.BuyerEmail</dd> }
+                    <dt>NgÃ y Ä‘áº·t</dt><dd>@Model.OrderDate?.AddHours(7).ToString("dd/MM/yyyy HH:mm")</dd>
+                    @if (Model.Pickup)
+                    {
+                        <dt>HÃ¬nh thá»©c</dt><dd>Nháº­n táº¡i cá»­a hÃ ng</dd>
+                    }
+                    else
+                    {
+                        @if (Model.Center != null) { <dt>Tuyáº¿n gá»­i</dt><dd>@Model.Center</dd> }
+                        <dt>NgÆ°á»i nháº­n</dt><dd>@(Model.Recipient ?? Model.Center ?? Model.BuyerName)</dd>
+                        @if (Model.Phone != null) { <dt>Äiá»‡n thoáº¡i</dt><dd>@Model.Phone</dd> }
+                        <dt>Äá»‹a chá»‰</dt><dd>@(string.IsNullOrWhiteSpace(Model.ShippingAddress) ? "ChÆ°a cÃ³ Ä‘á»‹a chá»‰ nháº­n" : Model.ShippingAddress)</dd>
+                        @if (Model.ShippingFee.HasValue)
+                        {
+                            <dt>PhÃ­ giao dá»± kiáº¿n</dt><dd>@Model.ShippingFee.Value.ToString("N0") â‚«</dd>
+                            @if (Model.ShippingDiscount > 0)
+                            {
+                                <dt>Tiáº¿t kiá»‡m khi gá»™p</dt><dd>@Model.ShippingDiscount.Value.ToString("N0") â‚«</dd>
+                            }
+                        }
+                    }
+                    @if (Model.PaymentMethod != null || Model.PaymentStatus != null)
+                    { <dt>Thanh toÃ¡n</dt><dd>@Model.PaymentStatus @Model.PaymentMethod</dd> }
+                    @if (Model.IsComplete) { <dt>Äá»‘i soÃ¡t</dt><dd>HoÃ n táº¥t Â· ÄÃ£ giáº£i ngÃ¢n</dd> }
+                    @if (Model.Carrier != null) { <dt>ÄÆ¡n vá»‹ giao</dt><dd>@Model.Carrier</dd> }
+                    @if (Model.EstimatedArrival.HasValue && Model.Status is FulfillmentStatus.HandedOver or FulfillmentStatus.Shipping)
+                    { <dt>Dá»± kiáº¿n giao</dt><dd>@Model.EstimatedArrival.Value.ToString("dd/MM/yyyy")</dd> }
+                    @if (Model.TrackingNumber != null && Model.Status != FulfillmentStatus.Cancelled) { <dt>MÃ£ váº­n Ä‘Æ¡n</dt><dd><strong>@Model.TrackingNumber</strong></dd> }
+                </dl>
+                @if (Model.CanPrint)
+                {
+                    <a class="btn btn-outline" asp-action="ShippingLabel" asp-route-id="@Model.OrderId">In phiáº¿u váº­n chuyá»ƒn</a>
+                }
+                else if (Model.CanPrepareLabel)
+                {
+                    <form asp-action="PrepareLabel" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                        <button class="btn btn-outline" type="submit">Táº¡o phiáº¿u váº­n chuyá»ƒn</button>
+                    </form>
+                }
+            </section>
+            <partial name="_OrderRequests" model="Model" />
+            @if (Model.FulfillmentBlock != null)
+            {
+                <p class="alert alert-warning">@Model.FulfillmentBlock</p>
+            }
+            else if (Model.WaitingForCenter)
+            {
+                <p class="alert alert-info">ÄÃ£ bÃ n giao. Há»‡ thá»‘ng Ä‘ang chá» cáº­p nháº­t tá»« @Model.Center.</p>
+            }
+            else if (next.Length > 0)
+            {
+                <section class="card">
+                    <h2>Xá»­ lÃ½ Ä‘Æ¡n</h2>
+                    <form asp-action="UpdateStatus" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                        @if (next.Length == 1)
+                        {
+                            <input type="hidden" name="newStatus" value="@next[0]" />
+                        }
+                        else
+                        {
+                            <div class="form-group"><label for="newStatus">Káº¿t quáº£ giao hÃ ng</label>
+                                <select class="form-control" id="newStatus" name="newStatus" required>
+                                    <option value="">Chá»n káº¿t quáº£</option>
+                                    @foreach (var state in next) { <option value="@state">@FulfillmentStatus.Label(state)</option> }
+                                </select>
+                            </div>
+                        }
+                        @if (Model.Status == FulfillmentStatus.ReadyForPickup)
+                        {
+                            <div class="form-group">
+                                <label for="pickupCode">MÃ£ nháº­n hÃ ng cá»§a ngÆ°á»i mua</label>
+                                <input id="pickupCode" name="pickupCode" class="form-control" required inputmode="numeric"
+                                       pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6 chá»¯ sá»‘" />
+                            </div>
+                        }
+                        <div class="form-group">
+                            <label for="note">Ghi chÃº ná»™i bá»™ <span class="muted">(tÃ¹y chá»n)</span></label>
+                            <textarea id="note" name="note" rows="2" maxlength="500" class="form-control"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">@action</button>
+                    </form>
+                </section>
+            }
+            @if (Model.CanCancel)
+            {
+                <details class="card">
+                    <summary>Há»§y Ä‘Æ¡n trÆ°á»›c khi bÃ n giao</summary>
+                    <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" data-order-submit>
+                        <label for="cancelReason">LÃ½ do há»§y toÃ n bá»™ sáº£n pháº©m cá»§a shop trong Ä‘Æ¡n</label>
+                        <select class="form-control" id="cancelReason" name="reason" required>
+                            <option value="">Chá»n lÃ½ do</option>
+                            <option value="OutOfStock">Háº¿t hÃ ng</option>
+                            @if (!Model.Pickup && Model.Center == null) { <option value="WrongAddress">Sai Ä‘á»‹a chá»‰ giao hÃ ng</option> }
+                            @if (Model.CanCancelUnpaid) { <option value="Unpaid">QuÃ¡ háº¡n thanh toÃ¡n</option> }
+                        </select>
+                        <p class="muted">Há»§y do háº¿t hÃ ng Ä‘Æ°á»£c ghi nháº­n vÃ o sá»‘ Ä‘Æ¡n lá»—i cá»§a cá»­a hÃ ng.</p>
+                        <label for="cancelNote">Ghi chÃº ná»™i bá»™</label>
+                        <textarea id="cancelNote" name="note" class="form-control" rows="2" maxlength="500"></textarea>
+                        <button class="btn btn-danger mt-3" type="submit">XÃ¡c nháº­n há»§y Ä‘Æ¡n</button>
+                    </form>
+                </details>
+            }
         </div>
     </div>
 </div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-order-submit]').forEach(form => form.addEventListener('submit', () => {
+            const button = form.querySelector('button[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Äang lÆ°uâ€¦';
+        }));
+    </script>
+}

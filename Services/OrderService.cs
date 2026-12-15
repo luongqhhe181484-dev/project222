@@ -1,244 +1,287 @@
 using Microsoft.EntityFrameworkCore;
 using SellerPlatform.Models;
 using SellerPlatform.ViewModels;
+using static SellerPlatform.Models.FulfillmentStatus;
 
 namespace SellerPlatform.Services;
 
-public class OrderService
+public enum OrderActionOutcome { Changed, Unchanged, NotFound, Rejected, InvalidCode }
+
+public record OrderActionResult(OrderActionOutcome Outcome, string Message = "")
+{
+    public static OrderActionResult Saved => new(OrderActionOutcome.Unchanged, "ThÃ´ng tin Ä‘Æ¡n hÃ ng Ä‘Ã£ Ä‘Æ°á»£c lÆ°u.");
+    public static OrderActionResult Invalid => Reject("Thao tÃ¡c khÃ´ng phÃ¹ há»£p vá»›i tráº¡ng thÃ¡i hiá»‡n táº¡i cá»§a Ä‘Æ¡n.");
+    public static OrderActionResult Reject(string message) => new(OrderActionOutcome.Rejected, message);
+    public static OrderActionResult Change(string description) => new(OrderActionOutcome.Changed, description);
+}
+
+public class OrderService(
+    CloneEbayDbContext db, IDbContextFactory<CloneEbayDbContext> factory,
+    IDashboardService dashboard, ILogger<OrderService> logger)
 {
     private const int PageSize = 10;
-    private readonly CloneEbayDbContext _db;
 
-    public OrderService(CloneEbayDbContext db) => _db = db;
+    internal static IQueryable<OrderItemViewModel> SellerOrders(CloneEbayDbContext context, int sellerId) =>
+        from order in context.OrderTables.AsNoTracking()
+        let items = order.OrderItems.Where(i => i.Product != null && i.Product.SellerId == sellerId)
+        where items.Any()
+        let mixed = order.OrderItems.Any(i => i.Product == null || i.Product.SellerId != sellerId)
+        let parcel = order.ShippingInfos.Where(s => s.SellerId == sellerId || (!mixed && s.SellerId == null))
+            .OrderByDescending(s => s.SellerId == sellerId).ThenByDescending(s => s.TrackingNumber != null)
+            .ThenBy(s => s.Id).FirstOrDefault()
+        select new OrderItemViewModel
+        {
+            OrderId = order.Id,
+            BuyerName = order.Buyer!.Username ?? "KhÃ¡ch",
+            OrderDate = order.OrderDate,
+            TotalPrice = mixed ? items.Sum(i => (i.Quantity ?? 0) * (i.UnitPrice ?? 0)) : order.TotalPrice,
+            Status = (mixed ? parcel!.Status ?? order.Status : order.Status) ?? Pending,
+            TrackingNumber = parcel!.TrackingNumber,
+            CancellationPending = parcel.CancellationStatus == "Requested",
+            ReturnPending = order.ReturnRequests.Any(r => (r.SellerId == sellerId || (!mixed && r.SellerId == null))
+                && (r.Status == "Requested" || r.Status == "Approved" || r.Status == "InTransit")),
+            ItemCount = items.Sum(i => i.Quantity ?? 0)
+        };
 
     public async Task<OrderListViewModel> GetListAsync(int sellerId, int page, string? statusFilter, string? search)
     {
-        var sellerProductIds = await _db.Products
-            .Where(p => p.SellerId == sellerId)
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var orderIdsQuery = _db.OrderItems
-            .Where(oi => sellerProductIds.Contains(oi.ProductId ?? 0))
-            .Select(oi => oi.OrderId ?? 0)
-            .Distinct();
-
-        var query = _db.OrderTables
-            .Include(o => o.Buyer)
-            .Include(o => o.OrderItems)
-            .Where(o => orderIdsQuery.Contains(o.Id));
-
-        if (!string.IsNullOrEmpty(statusFilter))
-            query = query.Where(o => o.Status == statusFilter);
-
-        if (!string.IsNullOrWhiteSpace(search))
+        var query = SellerOrders(db, sellerId);
+        query = statusFilter switch
         {
-            if (int.TryParse(search, out var orderId))
-                query = query.Where(o => o.Id == orderId);
-            else
-                query = query.Where(o => o.Buyer != null && o.Buyer.Username != null && o.Buyer.Username.Contains(search));
+            "CancellationRequested" => query.Where(o => o.CancellationPending),
+            "ReturnRequested" => query.Where(o => o.ReturnPending),
+            null or "" => query,
+            _ => query.Where(o => o.Status == statusFilter)
+        };
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            int.TryParse(search.TrimStart('#'), out var id);
+            query = query.Where(o => o.OrderId == id || o.BuyerName.Contains(search)
+                || (o.TrackingNumber != null && o.TrackingNumber.Contains(search)));
         }
-
-        var total = await query.CountAsync();
-        var orders = await query
-            .OrderByDescending(o => o.OrderDate)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync();
-
+        var count = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(count / (double)PageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, totalPages));
         return new OrderListViewModel
         {
-            Orders = orders.Select(o => new OrderItemViewModel
-            {
-                OrderId = o.Id,
-                BuyerName = o.Buyer?.Username ?? "Khách",
-                OrderDate = o.OrderDate,
-                TotalPrice = o.TotalPrice,
-                Status = o.Status ?? "Pending",
-                ItemCount = o.OrderItems.Count
-            }).ToList(),
-            Page = page,
-            TotalPages = (int)Math.Ceiling(total / (double)PageSize),
-            TotalCount = total,
-            StatusFilter = statusFilter,
-            SearchTerm = search
+            Orders = await query.OrderByDescending(o => o.CancellationPending).ThenByDescending(o => o.ReturnPending)
+                .ThenByDescending(o => o.OrderDate).ThenByDescending(o => o.OrderId)
+                .Skip((page - 1) * PageSize).Take(PageSize).ToListAsync(),
+            Page = page, TotalPages = totalPages, TotalCount = count,
+            StatusFilter = statusFilter, SearchTerm = search,
+            OutOfStockCancellations = await db.ShippingInfos.CountAsync(s => s.SellerId == sellerId
+                && s.Status == Cancelled && s.CancellationReason == "OutOfStock")
         };
     }
+
+    private static IQueryable<OrderTable> OwnedBy(IQueryable<OrderTable> query, int sellerId) =>
+        query.Where(o => o.OrderItems.Any(i => i.Product != null && i.Product.SellerId == sellerId));
+
+    private static IQueryable<OrderTable> WithDetails(IQueryable<OrderTable> query) =>
+        query.Include(o => o.Address).Include(o => o.Payments).Include(o => o.ShippingInfos)
+            .Include(o => o.ReturnRequests).Include(o => o.Disputes)
+            .Include(o => o.OrderItems).ThenInclude(i => i.Product).AsSplitQuery();
 
     public async Task<OrderDetailViewModel?> GetDetailAsync(int orderId, int sellerId)
     {
-        var sellerProductIds = await _db.Products
-            .Where(p => p.SellerId == sellerId)
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var order = await _db.OrderTables
-            .Include(o => o.Buyer)
-            .Include(o => o.Address)
-            .Include(o => o.Payments)
-            .Include(o => o.ShippingInfos)
-            .Include(o => o.OrderItems)
-                .ThenInclude(oi => oi.Product)
-            .FirstOrDefaultAsync(o => o.Id == orderId);
-
+        var order = await WithDetails(OwnedBy(db.OrderTables.AsNoTracking(), sellerId))
+            .Include(o => o.Buyer).SingleOrDefaultAsync(o => o.Id == orderId);
         if (order == null) return null;
+        var history = await History(db.OrderStatusHistory.Where(h => h.OrderId == orderId && h.SellerId == sellerId),
+            includeNotes: true).ToListAsync();
+        return Detail(order, sellerId, history, forBuyer: false);
+    }
 
-        var hasSellerItems = order.OrderItems.Any(oi => sellerProductIds.Contains(oi.ProductId ?? 0));
-        if (!hasSellerItems) return null;
+    public async Task<OrderDetailViewModel?> GetReturnLabelAsync(int orderId, int sellerId, int buyerId)
+    {
+        var query = OwnedBy(db.OrderTables.AsNoTracking(), sellerId)
+            .Where(o => o.Id == orderId && o.BuyerId == buyerId);
+        var order = await WithDetails(query).Include(o => o.OrderItems).ThenInclude(i => i.Product)
+            .ThenInclude(p => p!.Seller).SingleOrDefaultAsync();
+        if (order == null) return null;
+        var detail = Detail(order, sellerId, [], forBuyer: true);
+        return detail.ReturnStatus is "Approved" or "InTransit" && detail.ReturnTrackingNumber != null
+            && detail.ReturnAddress != null ? detail : null;
+    }
 
-        var payment = order.Payments.FirstOrDefault();
-        var shipping = order.ShippingInfos.FirstOrDefault();
-        var address = order.Address;
-
+    private static OrderDetailViewModel Detail(OrderTable order, int sellerId, List<OrderHistoryEntry> history, bool forBuyer)
+    {
+        var flow = new OrderFulfillment(order, sellerId, DateTimeOffset.UtcNow);
+        var parcel = flow.Parcel;
+        var items = flow.Items.Select(i => new OrderProductItem
+        {
+            ProductTitle = i.Product?.Title ?? "Sáº£n pháº©m",
+            ImageUrl = i.Product?.Images?.Split(';', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(),
+            Quantity = i.Quantity ?? 0, UnitPrice = i.UnitPrice ?? 0
+        }).ToList();
+        var address = flow.ValidAddress && !flow.Pickup && !flow.ViaCenter && string.IsNullOrWhiteSpace(parcel.LabelAddress)
+            ? order.Address : null;
         return new OrderDetailViewModel
         {
-            OrderId = order.Id,
-            BuyerName = order.Buyer?.Username ?? "Khách",
-            BuyerEmail = order.Buyer?.Email,
-            OrderDate = order.OrderDate,
-            TotalPrice = order.TotalPrice,
-            Status = order.Status ?? "Pending",
-            ShippingAddress = address != null
-                ? $"{address.FullName}, {address.Street}, {address.City}, {address.Country}"
-                : null,
-            PaymentMethod = payment?.Method,
-            PaymentStatus = payment?.Status,
-            TrackingNumber = shipping?.TrackingNumber,
-            ShippingStatus = shipping?.Status,
-            Items = order.OrderItems
-                .Where(oi => sellerProductIds.Contains(oi.ProductId ?? 0))
-                .Select(oi => new OrderProductItem
-                {
-                    ProductTitle = oi.Product?.Title ?? "Sản phẩm",
-                    ImageUrl = GetFirstImage(oi.Product?.Images),
-                    Quantity = oi.Quantity ?? 0,
-                    UnitPrice = oi.UnitPrice ?? 0
-                }).ToList(),
-            AllowedNextStatuses = GetNextStatuses(order.Status)
+            OrderId = order.Id, SellerId = sellerId, SellerName = flow.Items[0].Product?.Seller?.Username,
+            BuyerName = order.Buyer?.Username ?? "KhÃ¡ch", BuyerEmail = flow.ViaCenter ? null : order.Buyer?.Email,
+            Route = parcel.Route, Recipient = parcel.LabelRecipient ?? address?.FullName, Phone = parcel.LabelPhone ?? address?.Phone,
+            HasDeliveryAddress = flow.ValidAddress,
+            ShippingAddress = address == null ? parcel.LabelAddress : OrderFulfillment.FormatAddress(address),
+            OrderDate = order.OrderDate, TotalPrice = items.Count == order.OrderItems.Count
+                ? order.TotalPrice : items.Sum(i => i.Subtotal),
+            Status = flow.Status, PaymentMethod = flow.Payment?.Method, PaymentStatus = flow.PaymentLabel,
+            TrackingNumber = parcel.TrackingNumber, Carrier = parcel.Carrier, EstimatedArrival = parcel.EstimatedArrival,
+            Pickup = flow.Pickup, PickupCode = forBuyer ? parcel.PickupCode : null,
+            ShippingFee = flow.Fee, ShippingDiscount = flow.Discount, FulfillmentBlock = flow.FulfillmentBlock,
+            CancellationPending = flow.CancellationPending, RespondBy = flow.RespondBy,
+            CancellationReason = OrderFulfillment.ReasonLabel(parcel.CancellationReason),
+            CanRequestCancellation = flow.CanRequestCancellation, CanCancel = flow.CanCancel,
+            CanCancelUnpaid = flow.CanCancelUnpaid, CanReturn = flow.CanReturn, CanChangeMind = flow.CanChangeMind,
+            ReturnStatus = flow.Return?.Status, ReturnReason = OrderFulfillment.ReasonLabel(flow.Return?.Reason),
+            ReturnTrackingNumber = flow.Return?.TrackingNumber, ReturnAddress = flow.Return?.ReturnAddress,
+            RefundStatus = flow.Payment?.ReleaseStatus, Items = items, History = history
         };
     }
 
-    public async Task<(bool success, string? error)> UpdateStatusAsync(int orderId, int sellerId, string newStatus)
+    private static IQueryable<OrderHistoryEntry> History(IQueryable<OrderStatusChange> query, bool includeNotes) =>
+        query.AsNoTracking().OrderByDescending(h => h.ChangedAt).ThenByDescending(h => h.Id)
+            .Select(h => new OrderHistoryEntry
+            {
+                OrderId = h.OrderId, SellerId = h.SellerId, Description = h.Description,
+                FromStatus = h.FromStatus, ToStatus = h.ToStatus, Note = includeNotes ? h.Note : null,
+                ChangedAt = h.ChangedAt, Id = h.Id, Unread = !includeNotes && h.BuyerReadAt == null
+            });
+
+    private IQueryable<OrderStatusChange> Unread(int buyerId) =>
+        db.OrderStatusHistory.Where(h => h.Order.BuyerId == buyerId && h.BuyerReadAt == null);
+
+    public Task<int> CountUnreadAsync(int buyerId) => Unread(buyerId).CountAsync();
+
+    public Task MarkReadAsync(int buyerId, int orderId, int sellerId, int throughId) =>
+        Unread(buyerId).Where(h => h.OrderId == orderId && h.SellerId == sellerId && h.Id <= throughId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(h => h.BuyerReadAt, DateTimeOffset.UtcNow));
+
+    public async Task<BuyerOrderUpdates> GetBuyerUpdatesAsync(int buyerId, int page)
     {
-        var sellerProductIds = await _db.Products
-            .Where(p => p.SellerId == sellerId)
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var order = await _db.OrderTables
-            .Include(o => o.OrderItems)
-            .FirstOrDefaultAsync(o => o.Id == orderId);
-
-        if (order == null) return (false, "Không tìm thấy đơn hàng.");
-
-        if (!order.OrderItems.Any(oi => sellerProductIds.Contains(oi.ProductId ?? 0)))
-            return (false, "Bạn không có quyền cập nhật đơn hàng này.");
-
-        var allowed = GetNextStatuses(order.Status);
-        if (!allowed.Contains(newStatus))
-            return (false, "Trạng thái không hợp lệ.");
-
-        order.Status = newStatus;
-        await _db.SaveChangesAsync();
-        return (true, null);
+        var query = db.OrderTables.AsNoTracking().Where(o => o.BuyerId == buyerId &&
+            o.OrderItems.Any(i => i.Product != null && i.Product.SellerId != null));
+        var totalPages = (int)Math.Ceiling(await query.CountAsync() / (double)PageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, totalPages));
+        var orders = await WithDetails(query)
+            .Include(o => o.OrderItems).ThenInclude(i => i.Product).ThenInclude(p => p!.Seller)
+            .OrderByDescending(o => db.OrderStatusHistory.Where(h => h.OrderId == o.Id)
+                .Max(h => (DateTimeOffset?)h.ChangedAt) ?? (DateTimeOffset?)o.OrderDate)
+            .ThenByDescending(o => o.Id).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+        var ids = orders.Select(o => o.Id).ToArray();
+        var history = await History(db.OrderStatusHistory.Where(h => ids.Contains(h.OrderId)
+            && h.Order.BuyerId == buyerId), includeNotes: false).ToListAsync();
+        var entries = history.ToLookup(h => (h.OrderId, h.SellerId));
+        var parcels = new List<OrderDetailViewModel>();
+        foreach (var order in orders)
+        {
+            foreach (var sellerId in order.OrderItems.Select(i => i.Product?.SellerId).OfType<int>().Distinct())
+                parcels.Add(Detail(order, sellerId, entries[(order.Id, sellerId)].ToList(), forBuyer: true));
+        }
+        return new BuyerOrderUpdates(parcels, page, totalPages);
     }
 
-    /// <summary>
-    /// Lấy hoặc khởi tạo phiếu vận chuyển giả lập (in lại không sinh mã vận đơn mới)
-    /// </summary>
-    public async Task<ShippingLabelViewModel?> GetOrCreateShippingLabelAsync(int orderId, int sellerId)
+    public Task<OrderActionResult> UpdateStatusAsync(int orderId, int sellerId, string? newStatus, string? note,
+        string? pickupCode = null) =>
+        ChangeAsync(orderId, sellerId, flow => flow.Advance(newStatus?.Trim(), pickupCode?.Trim()), note: note);
+
+    public Task<OrderActionResult> PrepareLabelAsync(int orderId, int sellerId) =>
+        ChangeAsync(orderId, sellerId, flow => flow.PrepareLabel());
+
+    public Task<OrderActionResult> CancelAsync(int orderId, int sellerId, string? reason, string? note) =>
+        ChangeAsync(orderId, sellerId, flow => flow.Cancel(reason), note: note);
+
+    public Task<OrderActionResult> ResolveCancellationAsync(int orderId, int sellerId, bool? accept) =>
+        ChangeAsync(orderId, sellerId, flow => flow.ResolveCancellation(accept));
+
+    public Task<OrderActionResult> ReceiveReturnAsync(int orderId, int sellerId) =>
+        ChangeAsync(orderId, sellerId, flow => flow.ReceiveReturn());
+
+    public async Task<OrderActionResult> ApproveReturnAsync(int orderId, int sellerId)
     {
-        var sellerProductIds = await _db.Products
-            .Where(p => p.SellerId == sellerId)
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var order = await _db.OrderTables
-            .Include(o => o.Buyer)
-            .Include(o => o.Address)
-            .Include(o => o.Payments)
-            .Include(o => o.ShippingInfos)
-            .Include(o => o.OrderItems)
-                .ThenInclude(oi => oi.Product)
-            .FirstOrDefaultAsync(o => o.Id == orderId);
-
-        if (order == null) return null;
-
-        var sellerItems = order.OrderItems
-            .Where(oi => sellerProductIds.Contains(oi.ProductId ?? 0))
-            .ToList();
-        if (!sellerItems.Any()) return null;
-
-        var shipping = order.ShippingInfos.FirstOrDefault();
-        if (shipping == null)
-        {
-            shipping = new ShippingInfo
-            {
-                OrderId = order.Id,
-                Carrier = "MAVIO Express",
-                TrackingNumber = $"MV{order.Id:D6}{DateTime.UtcNow:yyMMdd}",
-                Status = order.Status == "Delivered" ? "Delivered" : "ReadyToShip",
-                EstimatedArrival = (order.OrderDate ?? DateTime.UtcNow).AddDays(3)
-            };
-            _db.ShippingInfos.Add(shipping);
-            await _db.SaveChangesAsync();
-        }
-        else if (string.IsNullOrWhiteSpace(shipping.TrackingNumber))
-        {
-            shipping.TrackingNumber = $"MV{order.Id:D6}{DateTime.UtcNow:yyMMdd}";
-            if (string.IsNullOrWhiteSpace(shipping.Carrier))
-                shipping.Carrier = "MAVIO Express";
-            await _db.SaveChangesAsync();
-        }
-
-        var seller = await _db.Users
-            .AsNoTracking()
-            .Include(u => u.Stores)
-            .Include(u => u.Addresses)
-            .FirstOrDefaultAsync(u => u.Id == sellerId);
-
-        var sellerStore = seller?.Stores.FirstOrDefault();
-        var sellerAddr = seller?.Addresses.FirstOrDefault(a => a.IsDefault == true) ?? seller?.Addresses.FirstOrDefault();
-        var buyerAddr = order.Address;
-        var payment = order.Payments.FirstOrDefault();
-
-        return new ShippingLabelViewModel
-        {
-            OrderId = order.Id,
-            TrackingNumber = shipping.TrackingNumber!,
-            Carrier = shipping.Carrier ?? "MAVIO Express",
-            ShippingStatus = shipping.Status ?? "ReadyToShip",
-            EstimatedArrival = shipping.EstimatedArrival,
-            OrderDate = order.OrderDate,
-            StoreName = sellerStore?.StoreName ?? seller?.Username ?? "SellerHub Store",
-            SellerAddress = sellerAddr != null
-                ? $"{sellerAddr.Street}, {sellerAddr.City}, {sellerAddr.Country}"
-                : "Kho hàng SellerHub",
-            BuyerName = buyerAddr?.FullName ?? order.Buyer?.Username ?? "Khách hàng",
-            BuyerPhone = buyerAddr?.Phone ?? "—",
-            ShippingAddress = buyerAddr != null
-                ? $"{buyerAddr.Street}, {buyerAddr.City}, {buyerAddr.Country}"
-                : "Chưa có địa chỉ giao hàng",
-            TotalPrice = order.TotalPrice ?? sellerItems.Sum(i => (i.Quantity ?? 0) * (i.UnitPrice ?? 0m)),
-            PaymentMethod = payment?.Method ?? "COD",
-            Items = sellerItems.Select(oi => new OrderProductItem
-            {
-                ProductTitle = oi.Product?.Title ?? "Sản phẩm",
-                ImageUrl = GetFirstImage(oi.Product?.Images),
-                Quantity = oi.Quantity ?? 0,
-                UnitPrice = oi.UnitPrice ?? 0
-            }).ToList()
-        };
+        var address = await db.Addresses.AsNoTracking().Where(a => a.UserId == sellerId && a.IsDefault == true)
+            .OrderBy(a => a.Id).FirstOrDefaultAsync();
+        return await ChangeAsync(orderId, sellerId, flow => flow.ApproveReturn(address));
     }
 
-    private static List<string> GetNextStatuses(string? current) => current switch
-    {
-        "Pending" => new() { "Confirmed", "Failed" },
-        "Confirmed" => new() { "Shipping" },
-        "Shipping" => new() { "Delivered", "Failed" },
-        _ => new()
-    };
+    public Task<OrderActionResult> BuyerActionAsync(int orderId, int sellerId, int buyerId, string? action, string? reason) =>
+        ChangeAsync(orderId, sellerId, flow => action switch
+        {
+            "RequestCancellation" => flow.RequestCancellation(reason),
+            "RequestReturn" => flow.RequestReturn(reason),
+            "SendReturn" => flow.SendReturn(),
+            _ => OrderActionResult.Invalid
+        }, buyerId: buyerId);
 
-    private static string? GetFirstImage(string? images) =>
-        string.IsNullOrEmpty(images) ? null : images.Split(';').FirstOrDefault();
+    public async Task<OrderActionResult> TrackAsync(string trackingNumber, string status)
+    {
+        var parcels = await db.ShippingInfos.AsNoTracking()
+            .Where(s => s.TrackingNumber == trackingNumber && s.OrderId != null && s.SellerId != null)
+            .Select(s => new { s.OrderId, s.SellerId }).Take(2).ToListAsync();
+        if (parcels.Count != 1) return new(OrderActionOutcome.NotFound);
+        var parcel = parcels[0];
+        return await ChangeAsync(parcel.OrderId!.Value, parcel.SellerId!.Value, flow =>
+        {
+            if (flow.Pickup || flow.Parcel.TrackingNumber != trackingNumber ||
+                status is not (AtHub or Inspecting or Rejected or Shipping or Delivered or Failed)) return OrderActionResult.Invalid;
+            if (status == Shipping && flow.Status is Delivered or Failed or Returned) return OrderActionResult.Saved;
+            if (status == AtHub && flow.Parcel.Route == "International" && flow.Status is Shipping or Delivered or Failed or Returned)
+                return OrderActionResult.Saved;
+            if (status == Inspecting && flow.Parcel.Route == "Authentication" && flow.Status is Shipping or Rejected or Delivered or Failed or Returned)
+                return OrderActionResult.Saved;
+            return flow.Advance(status, null, fromCarrier: true);
+        });
+    }
+
+    private async Task<OrderActionResult> ChangeAsync(int orderId, int sellerId,
+        Func<OrderFulfillment, OrderActionResult> change, string? note = null, int? buyerId = null)
+    {
+        note = note?.Trim();
+        if (note?.Length > 500) return OrderActionResult.Reject("Ghi chÃº tá»‘i Ä‘a 500 kÃ½ tá»±.");
+        var result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            // Má»—i láº§n thá»­ láº¡i dÃ¹ng má»™t DbContext má»›i Ä‘á»ƒ Ä‘á»c Ä‘Ãºng tráº¡ng thÃ¡i sau má»™t láº§n commit bá»‹ máº¥t káº¿t ná»‘i.
+            await using var attempt = await factory.CreateDbContextAsync();
+            await using var transaction = await attempt.Database.BeginTransactionAsync();
+            var locked = attempt.OrderTables.FromSqlInterpolated(
+                $"SELECT * FROM dbo.OrderTable WITH (UPDLOCK, HOLDLOCK) WHERE id = {orderId}");
+            var query = OwnedBy(locked, sellerId);
+            if (buyerId.HasValue) query = query.Where(o => o.BuyerId == buyerId.Value);
+            var order = await WithDetails(query).SingleOrDefaultAsync();
+            if (order == null) return new OrderActionResult(OrderActionOutcome.NotFound);
+
+            var now = DateTimeOffset.UtcNow;
+            var flow = new OrderFulfillment(order, sellerId, now);
+            var previous = flow.Status;
+            var outcome = change(flow);
+            if (outcome.Outcome == OrderActionOutcome.InvalidCode)
+            {
+                // LÆ°u sá»‘ láº§n thá»­ nhÆ°ng khÃ´ng ghi nháº­n Ä‘Ã£ bÃ n giao.
+                await attempt.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return outcome;
+            }
+            if (outcome.Outcome != OrderActionOutcome.Changed) return outcome;
+
+            flow.ApplyToOrder();
+            EscrowService.ApplyFulfillment(order, flow.Payment, previous, flow.Status, now.UtcDateTime);
+            attempt.OrderStatusHistory.Add(new OrderStatusChange
+            {
+                OrderId = order.Id, SellerId = sellerId, FromStatus = previous, ToStatus = flow.Status,
+                Note = string.IsNullOrWhiteSpace(note) ? null : note,
+                ChangedAt = now, Description = outcome.Message, BuyerReadAt = buyerId.HasValue ? now : null
+            });
+            await attempt.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return outcome;
+        });
+
+        if (result.Outcome == OrderActionOutcome.Changed)
+        {
+            dashboard.InvalidateSellerCache(sellerId);
+            logger.LogInformation("Order {OrderId}, seller {SellerId}: {Event}", orderId, sellerId, result.Message);
+        }
+        return result;
+    }
 }

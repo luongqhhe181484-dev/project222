@@ -1,140 +1,382 @@
 @model SellerPlatform.ViewModels.ProductEditViewModel
+@using SellerPlatform.ViewModels
 @{
     ViewData["Title"] = "Sửa sản phẩm";
+    bool auctionLocked = Model.HasActiveBids && Model.ListingType == "Auction";
 }
 
 <div class="d-flex align-items-center gap-2 mb-3">
     <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
     <h5 class="fw-semibold mb-0">Sửa sản phẩm</h5>
+    @if (auctionLocked)
+    {
+        <span class="badge bg-warning text-dark ms-2">
+            <i class="bi bi-lock-fill me-1"></i>Có @Model.ActiveBidCount bid · Giá & loại bị khóa
+        </span>
+    }
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-8">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <form asp-action="Edit" asp-route-id="@Model.Id" method="post"
-                      enctype="multipart/form-data" id="editProductForm">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
+@if (auctionLocked)
+{
+    <div class="alert alert-warning d-flex gap-2 align-items-start mb-3">
+        <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+        <div>
+            <strong>Đấu giá đang diễn ra</strong> —
+            Có <strong>@Model.ActiveBidCount</strong> người trả giá (giá cao nhất:
+            <strong>@Model.CurrentHighBid?.ToString("N0") ₫</strong>).
+            Bạn không thể thay đổi giá hoặc hình thức bán.
+            Vẫn có thể cập nhật tiêu đề, mô tả, ảnh, vận chuyển và chính sách trả hàng.
+        </div>
+    </div>
+}
 
-                    <!-- Tên sản phẩm -->
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post"
+      enctype="multipart/form-data" id="editProductForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+
+            <!-- 1. Thông tin cơ bản -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small"><i class="bi bi-info-circle text-primary me-2"></i>Thông tin cơ bản</span>
+                </div>
+                <div class="card-body">
                     <div class="mb-3">
-                        <label asp-for="Title" class="form-label fw-semibold"></label>
-                        <input asp-for="Title" class="form-control" placeholder="Tên sản phẩm" />
-                        <span asp-validation-for="Title" class="text-danger small"></span>
-                    </div>
-
-                    <!-- Mô tả -->
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label fw-semibold"></label>
-                        <textarea asp-for="Description" class="form-control" rows="4"
-                                  placeholder="Mô tả chi tiết sản phẩm…"></textarea>
-                        <span asp-validation-for="Description" class="text-danger small"></span>
-                    </div>
-
-                    <!-- Giá & Danh mục -->
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label asp-for="Price" class="form-label fw-semibold"></label>
-                            <div class="input-group">
-                                <input asp-for="Price" class="form-control" type="number" min="0" step="1000" />
-                                <span class="input-group-text">₫</span>
-                            </div>
-                            <span asp-validation-for="Price" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="CategoryId" class="form-label fw-semibold"></label>
-                            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
-                                <option value="">— Chọn danh mục —</option>
-                            </select>
-                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        <label asp-for="Title" class="form-label fw-semibold">
+                            Tiêu đề sản phẩm <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Title" class="form-control" id="titleInput"
+                               placeholder="Tên sản phẩm" maxlength="80" />
+                        <div class="d-flex justify-content-between mt-1">
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                            <span class="small text-muted"><span id="titleCount">@Model.Title.Length</span>/80</span>
                         </div>
                     </div>
 
-                    <!-- Ảnh hiện tại -->
+                    <div class="mb-3">
+                        <label asp-for="Condition" class="form-label fw-semibold">
+                            Tình trạng <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="Condition" class="form-select"
+                                asp-items="@(new SelectList(ListingOptions.Conditions, "Value", "Text", Model.Condition))">
+                        </select>
+                        <span asp-validation-for="Condition" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-semibold">Danh mục</label>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                            <option value="">— Chọn danh mục —</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-0">
+                        <label asp-for="Description" class="form-label fw-semibold">Mô tả chi tiết</label>
+                        <textarea asp-for="Description" class="form-control" rows="5"
+                                  placeholder="Mô tả đầy đủ sản phẩm…"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Ảnh sản phẩm -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small"><i class="bi bi-images text-primary me-2"></i>Ảnh sản phẩm</span>
+                </div>
+                <div class="card-body">
                     @if (Model.ExistingImageUrls.Any())
                     {
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Ảnh hiện tại</label>
+                            <div class="form-label small fw-semibold text-muted">Ảnh hiện tại</div>
                             <div class="d-flex flex-wrap gap-2">
-                                @foreach (var url in Model.ExistingImageUrls)
+                                @foreach (var (url, idx) in Model.ExistingImageUrls.Select((u, i) => (u, i)))
                                 {
-                                    <img src="@url" alt="Ảnh sản phẩm"
-                                         class="rounded" style="width:80px;height:80px;object-fit:cover;border:1px solid #dee2e6"
-                                         loading="lazy" />
+                                    <div style="position:relative">
+                                        <img src="@url" alt="Ảnh sản phẩm" loading="lazy"
+                                             class="rounded" style="width:80px;height:80px;object-fit:cover;border:2px solid @(idx == 0 ? "#0066CC" : "#dee2e6")" />
+                                        @if (idx == 0)
+                                        {
+                                            <span class="badge bg-primary position-absolute bottom-0 start-0"
+                                                  style="font-size:9px;border-radius:0 4px 0 8px">Đại diện</span>
+                                        }
+                                    </div>
                                 }
                             </div>
                         </div>
                     }
+                    <label asp-for="Images" class="form-label fw-semibold small">Thay thế bằng ảnh mới</label>
+                    <input type="file" asp-for="Images" class="form-control" id="imageInput"
+                           accept="image/jpeg,image/png,image/webp,image/gif" multiple />
+                    <div class="form-text">Chọn ảnh mới sẽ thay thế toàn bộ ảnh cũ. Tối đa 5 ảnh, mỗi ảnh ≤ 5MB.</div>
+                    <div id="imagePreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                </div>
+            </div>
 
-                    <!-- Upload ảnh mới -->
-                    <div class="mb-4">
-                        <label asp-for="Images" class="form-label fw-semibold"></label>
-                        <input type="file" asp-for="Images" class="form-control" id="imageInput"
-                               accept="image/*" multiple />
-                        <div class="form-text">
-                            Chọn ảnh mới để thay thế toàn bộ ảnh cũ. Tối đa 5 ảnh, mỗi ảnh không quá 5MB.
+            <!-- 3. Hình thức bán & Giá -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small"><i class="bi bi-tag text-primary me-2"></i>Hình thức bán & Giá</span>
+                    @if (auctionLocked)
+                    {
+                        <span class="badge bg-warning text-dark ms-2 small"><i class="bi bi-lock-fill me-1"></i>Khóa</span>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (auctionLocked)
+                    {
+                        <!-- Readonly khi có bid -->
+                        <input type="hidden" asp-for="ListingType" />
+                        <input type="hidden" asp-for="StartPrice" />
+                        <input type="hidden" asp-for="ReservePrice" />
+                        <input type="hidden" asp-for="AuctionDurationDays" />
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="small text-muted">Hình thức</div>
+                                <div class="fw-semibold">Đấu giá</div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="small text-muted">Giá khởi điểm</div>
+                                <div class="fw-semibold">@Model.StartPrice?.ToString("N0") ₫</div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="small text-muted">Giá hiện tại</div>
+                                <div class="fw-semibold text-danger">@Model.CurrentHighBid?.ToString("N0") ₫</div>
+                            </div>
                         </div>
-                        <div id="imagePreview" class="d-flex flex-wrap gap-2 mt-2"></div>
-                    </div>
+                    }
+                    else
+                    {
+                        <!-- Editable khi chưa có bid -->
+                        <div class="d-flex gap-2 flex-wrap mb-3">
+                            <div>
+                                <input class="btn-check" type="radio" asp-for="ListingType" value="BuyItNow" id="typeBIN" />
+                                <label class="btn btn-outline-primary btn-sm" for="typeBIN">
+                                    <i class="bi bi-bag-check me-1"></i>Mua ngay
+                                </label>
+                            </div>
+                            <div>
+                                <input class="btn-check" type="radio" asp-for="ListingType" value="BestOffer" id="typeBO" />
+                                <label class="btn btn-outline-info btn-sm" for="typeBO">
+                                    <i class="bi bi-chat-dots me-1"></i>Trả giá
+                                </label>
+                            </div>
+                            <div>
+                                <input class="btn-check" type="radio" asp-for="ListingType" value="Auction" id="typeAuction" />
+                                <label class="btn btn-outline-warning btn-sm" for="typeAuction">
+                                    <i class="bi bi-hammer me-1"></i>Đấu giá
+                                </label>
+                            </div>
+                        </div>
 
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" id="submitBtn">
-                            <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
+                        <div id="binGroup">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Price" class="form-label fw-semibold">Giá bán</label>
+                                    <div class="input-group">
+                                        <input asp-for="Price" class="form-control" type="number" min="0.01" step="1000" />
+                                        <span class="input-group-text">₫</span>
+                                    </div>
+                                    <span asp-validation-for="Price" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Quantity" class="form-label fw-semibold">Số lượng</label>
+                                    <input asp-for="Quantity" class="form-control" type="number" min="1" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="bestOfferGroup" class="d-none mt-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="AutoAcceptPercent" class="form-label small fw-semibold">Tự động chấp nhận ≥ (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="AutoAcceptPercent" class="form-control"
+                                               type="number" min="1" max="100" placeholder="Vd: 90" />
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="MinOfferPercent" class="form-label small fw-semibold">Tự động từ chối &lt; (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="MinOfferPercent" class="form-control"
+                                               type="number" min="1" max="99" placeholder="Vd: 70" />
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="auctionGroup" class="d-none">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label asp-for="StartPrice" class="form-label small fw-semibold">Giá khởi điểm</label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="StartPrice" class="form-control" type="number" min="0.01" step="1000" />
+                                        <span class="input-group-text">₫</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="ReservePrice" class="form-label small fw-semibold">Giá sàn bí mật</label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="ReservePrice" class="form-control" type="number" min="0" step="1000" />
+                                        <span class="input-group-text">₫</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="AuctionDurationDays" class="form-label small fw-semibold">Thời lượng</label>
+                                    <select asp-for="AuctionDurationDays" class="form-select form-select-sm"
+                                            asp-items="@(new SelectList(ListingOptions.AuctionDurations, "Value", "Text", Model.AuctionDurationDays.ToString()))">
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- 4. Vận chuyển -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small"><i class="bi bi-truck text-primary me-2"></i>Vận chuyển</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="ShippingType" class="form-label fw-semibold">Hình thức vận chuyển</label>
+                            <select asp-for="ShippingType" class="form-select" id="shippingTypeSelect"
+                                    asp-items="@(new SelectList(ListingOptions.ShippingTypes, "Value", "Text", Model.ShippingType))">
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="shippingCostGroup"
+                             style="display:@(Model.ShippingType == "FlatRate" ? "" : "none")">
+                            <label asp-for="ShippingCost" class="form-label fw-semibold">Phí cố định (₫)</label>
+                            <div class="input-group">
+                                <input asp-for="ShippingCost" class="form-control" type="number" min="0" step="1000" />
+                                <span class="input-group-text">₫</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Chính sách trả hàng -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small"><i class="bi bi-arrow-return-left text-primary me-2"></i>Chính sách trả hàng</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        @foreach (var item in ListingOptions.ReturnPolicies)
+                        {
+                            <div class="col-md-4">
+                                <div class="form-check border rounded p-2">
+                                    <input class="form-check-input" type="radio" asp-for="ReturnPolicy"
+                                           value="@item.Value" id="rp_@item.Value" />
+                                    <label class="form-check-label small fw-semibold" for="rp_@item.Value">
+                                        @item.Text
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            </div>
+        </div>
+
+        <!-- Thao tác nhanh -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">Thao tác nhanh</h6>
+
+                    <form asp-action="ToggleHide" asp-route-id="@Model.Id" method="post" class="mb-2">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100"
+                                @(auctionLocked ? "disabled title=\"Không thể ẩn khi đang có bid\"" : "")>
+                            <i class="bi bi-eye-slash me-1"></i>Tạm ẩn / Hiện sản phẩm
                         </button>
-                        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
-                    </div>
-                </form>
+                    </form>
+
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Gỡ sản phẩm này? Hành động không thể hoàn tác.')">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100"
+                                @(auctionLocked ? "disabled title=\"Không thể xóa khi đang có bid\"" : "")>
+                            <i class="bi bi-trash me-1"></i>Gỡ sản phẩm
+                        </button>
+                    </form>
+
+                    @if (auctionLocked)
+                    {
+                        <div class="alert alert-warning mt-3 small py-2 mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Các thao tác trên sẽ khả dụng sau khi đấu giá kết thúc.
+                        </div>
+                    }
+                </div>
             </div>
         </div>
     </div>
-
-    <!-- Thao tác nhanh bên phải -->
-    <div class="col-lg-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-body">
-                <h6 class="fw-semibold mb-3">Thao tác nhanh</h6>
-
-                <form asp-action="ToggleHide" asp-route-id="@Model.Id" method="post" class="mb-2">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
-                        <i class="bi bi-eye-slash me-1"></i>Tạm ẩn / Hiện sản phẩm
-                    </button>
-                </form>
-
-                <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
-                      onsubmit="return confirm('Gỡ sản phẩm này? Hành động không thể hoàn tác.')">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
-                        <i class="bi bi-trash me-1"></i>Gỡ sản phẩm
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+</form>
 
 @section Scripts {
 <script>
-// Preview ảnh mới
-document.getElementById('imageInput').addEventListener('change', function () {
+// ── Đếm ký tự tiêu đề ────────────────────────────────────────────────────────
+const titleInput = document.getElementById('titleInput');
+const titleCount = document.getElementById('titleCount');
+titleInput?.addEventListener('input', () => {
+    const len = titleInput.value.length;
+    titleCount.textContent = len;
+    titleCount.className = len > 72 ? 'text-danger fw-semibold' : '';
+});
+
+// ── Preview ảnh mới ───────────────────────────────────────────────────────────
+document.getElementById('imageInput')?.addEventListener('change', function () {
     const preview = document.getElementById('imagePreview');
     preview.innerHTML = '';
-    Array.from(this.files).slice(0, 5).forEach(file => {
+    Array.from(this.files).slice(0, 5).forEach((file, idx) => {
         if (!file.type.startsWith('image/')) return;
         const reader = new FileReader();
         reader.onload = e => {
             const img = document.createElement('img');
             img.src = e.target.result;
-            img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #dee2e6';
+            img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid ' + (idx === 0 ? '#0066CC' : '#dee2e6');
             preview.appendChild(img);
         };
         reader.readAsDataURL(file);
     });
 });
 
-// Disable button khi submit
-document.getElementById('editProductForm').addEventListener('submit', function () {
+// ── Hình thức bán ─────────────────────────────────────────────────────────────
+function updateListingUI() {
+    const type = document.querySelector('input[name="ListingType"]:checked')?.value || 'BuyItNow';
+    document.getElementById('binGroup')?.classList.toggle('d-none', type === 'Auction');
+    document.getElementById('bestOfferGroup')?.classList.toggle('d-none', type !== 'BestOffer');
+    document.getElementById('auctionGroup')?.classList.toggle('d-none', type !== 'Auction');
+}
+document.querySelectorAll('input[name="ListingType"]').forEach(r => r.addEventListener('change', updateListingUI));
+updateListingUI();
+
+// ── Vận chuyển ────────────────────────────────────────────────────────────────
+function updateShippingUI() {
+    const type = document.getElementById('shippingTypeSelect')?.value;
+    const costGroup = document.getElementById('shippingCostGroup');
+    if (costGroup) costGroup.style.display = type === 'FlatRate' ? '' : 'none';
+}
+document.getElementById('shippingTypeSelect')?.addEventListener('change', updateShippingUI);
+
+// ── Disable submit ─────────────────────────────────────────────────────────────
+document.getElementById('editProductForm')?.addEventListener('submit', function () {
     const btn = document.getElementById('submitBtn');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang lưu…';

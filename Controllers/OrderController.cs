@@ -6,53 +6,64 @@ using SellerPlatform.Services;
 namespace SellerPlatform.Controllers;
 
 [Authorize(Roles = "Seller,VerifiedSeller,Admin")]
-public class OrderController : Controller
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class OrderController(OrderService orders) : Controller
 {
-    private readonly OrderService _orderService;
-
-    public OrderController(OrderService orderService) => _orderService = orderService;
+    private int SellerId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
     [HttpGet]
-    public async Task<IActionResult> Index(int page = 1, string? status = null, string? search = null)
-    {
-        var sellerId = GetSellerId();
-        var vm = await _orderService.GetListAsync(sellerId, page, status, search);
-        return View(vm);
-    }
+    public async Task<IActionResult> Index(int page = 1, string? status = null, string? search = null) =>
+        View(await orders.GetListAsync(SellerId, page, status, search));
 
     [HttpGet]
     public async Task<IActionResult> Detail(int id)
     {
-        var sellerId = GetSellerId();
-        var vm = await _orderService.GetDetailAsync(id, sellerId);
-        if (vm == null) return NotFound();
-        return View(vm);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int id, string newStatus)
-    {
-        var sellerId = GetSellerId();
-        var (success, error) = await _orderService.UpdateStatusAsync(id, sellerId, newStatus);
-
-        if (success)
-            TempData["Success"] = "Cập nhật trạng thái đơn hàng thành công.";
-        else
-            TempData["Error"] = error ?? "Không thể cập nhật trạng thái.";
-
-        return RedirectToAction(nameof(Detail), new { id });
+        var order = await orders.GetDetailAsync(id, SellerId);
+        return order == null ? NotFound() : View(order);
     }
 
     [HttpGet]
     public async Task<IActionResult> ShippingLabel(int id)
     {
-        var sellerId = GetSellerId();
-        var vm = await _orderService.GetOrCreateShippingLabelAsync(id, sellerId);
-        if (vm == null) return NotFound();
-        return View(vm);
+        var order = await orders.GetDetailAsync(id, SellerId);
+        if (order == null) return NotFound();
+        if (order.CanPrint) return View(order);
+        TempData["Error"] = order.HasDeliveryAddress ? "ÄÆ¡n hÃ ng chÆ°a cÃ³ phiáº¿u váº­n chuyá»ƒn Ä‘á»ƒ in."
+            : "ÄÆ¡n hÃ ng thiáº¿u Ä‘á»‹a chá»‰ nháº­n Ä‘á»ƒ in phiáº¿u.";
+        return RedirectToAction(nameof(Detail), new { id });
     }
 
-    private int GetSellerId() =>
-        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateStatus(int id, string? newStatus, string? note, string? pickupCode) =>
+        AfterChange(id, await orders.UpdateStatusAsync(id, SellerId, newStatus, note, pickupCode));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrepareLabel(int id) =>
+        AfterChange(id, await orders.PrepareLabelAsync(id, SellerId));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, string? reason, string? note) =>
+        AfterChange(id, await orders.CancelAsync(id, SellerId, reason, note));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResolveCancellation(int id, bool? accept)
+    {
+        if (accept == null) return BadRequest();
+        return AfterChange(id, await orders.ResolveCancellationAsync(id, SellerId, accept));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveReturn(int id) =>
+        AfterChange(id, await orders.ApproveReturnAsync(id, SellerId));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReceiveReturn(int id) =>
+        AfterChange(id, await orders.ReceiveReturnAsync(id, SellerId));
+
+    private IActionResult AfterChange(int id, OrderActionResult result)
+    {
+        if (result.Outcome == OrderActionOutcome.NotFound) return NotFound();
+        TempData[result.Outcome is OrderActionOutcome.Rejected or OrderActionOutcome.InvalidCode ? "Error" : "Success"] = result.Message;
+        return RedirectToAction(nameof(Detail), new { id });
+    }
 }

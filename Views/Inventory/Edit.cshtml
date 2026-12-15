@@ -13,9 +13,12 @@
         <div class="mb-3 fw-semibold">@Model.ProductTitle</div>
         <form asp-action="Edit" method="post">
             @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
             <input asp-for="InventoryId" type="hidden">
             <input asp-for="ProductId" type="hidden">
             <input asp-for="ProductTitle" type="hidden">
+            <input asp-for="OriginalQuantity" type="hidden">
+            <input asp-for="LastUpdatedTicks" type="hidden">
             <div class="mb-3">
                 <label asp-for="Quantity" class="form-label fw-semibold"></label>
                 <input asp-for="Quantity" class="form-control" type="number" min="0">

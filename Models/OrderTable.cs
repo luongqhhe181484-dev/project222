@@ -23,7 +23,7 @@ public class OrderTable
     public decimal? TotalPrice { get; set; }
 
     /// <summary>
-    /// Trạng thái đơn: "Pending", "Confirmed", "Shipping", "Delivered" (Thành công), "Failed" (Thất bại)
+    /// Trạng thái tổng hợp của các kiện theo từng cửa hàng (FulfillmentStatus).
     /// </summary>
     [StringLength(20)]
     [Column("status")]

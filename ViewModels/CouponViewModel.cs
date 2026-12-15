@@ -54,3 +54,34 @@ public class CouponCreateViewModel
 
     public List<SelectListItem> Products { get; set; } = new();
 }
+
+public class CouponValidateViewModel
+{
+    [Required(ErrorMessage = "Vui lòng nhập mã voucher")]
+    [StringLength(50)]
+    [Display(Name = "Mã voucher")]
+    public string Code { get; set; } = string.Empty;
+
+    [Display(Name = "Sản phẩm áp dụng")]
+    public int? ProductId { get; set; }
+
+    [Range(0, double.MaxValue, ErrorMessage = "Giá trị đơn hàng không hợp lệ")]
+    [Display(Name = "Giá trị đơn hàng (VNĐ)")]
+    public decimal? OrderAmount { get; set; }
+
+    public List<SelectListItem> Products { get; set; } = new();
+    public CouponValidateResult? Result { get; set; }
+}
+
+public class CouponValidateResult
+{
+    public bool IsValid { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public string? Code { get; set; }
+    public decimal DiscountPercent { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public decimal FinalAmount { get; set; }
+    public int? RemainingUsage { get; set; }
+    public string? ProductTitle { get; set; }
+    public DateTime? EndDate { get; set; }
+}

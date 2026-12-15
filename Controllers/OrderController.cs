@@ -44,6 +44,15 @@ public class OrderController : Controller
         return RedirectToAction(nameof(Detail), new { id });
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ShippingLabel(int id)
+    {
+        var sellerId = GetSellerId();
+        var vm = await _orderService.GetOrCreateShippingLabelAsync(id, sellerId);
+        if (vm == null) return NotFound();
+        return View(vm);
+    }
+
     private int GetSellerId() =>
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

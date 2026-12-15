@@ -143,6 +143,94 @@ public class OrderService
         return (true, null);
     }
 
+    /// <summary>
+    /// Lấy hoặc khởi tạo phiếu vận chuyển giả lập (in lại không sinh mã vận đơn mới)
+    /// </summary>
+    public async Task<ShippingLabelViewModel?> GetOrCreateShippingLabelAsync(int orderId, int sellerId)
+    {
+        var sellerProductIds = await _db.Products
+            .Where(p => p.SellerId == sellerId)
+            .Select(p => p.Id)
+            .ToListAsync();
+
+        var order = await _db.OrderTables
+            .Include(o => o.Buyer)
+            .Include(o => o.Address)
+            .Include(o => o.Payments)
+            .Include(o => o.ShippingInfos)
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Product)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+        if (order == null) return null;
+
+        var sellerItems = order.OrderItems
+            .Where(oi => sellerProductIds.Contains(oi.ProductId ?? 0))
+            .ToList();
+        if (!sellerItems.Any()) return null;
+
+        var shipping = order.ShippingInfos.FirstOrDefault();
+        if (shipping == null)
+        {
+            shipping = new ShippingInfo
+            {
+                OrderId = order.Id,
+                Carrier = "MAVIO Express",
+                TrackingNumber = $"MV{order.Id:D6}{DateTime.UtcNow:yyMMdd}",
+                Status = order.Status == "Delivered" ? "Delivered" : "ReadyToShip",
+                EstimatedArrival = (order.OrderDate ?? DateTime.UtcNow).AddDays(3)
+            };
+            _db.ShippingInfos.Add(shipping);
+            await _db.SaveChangesAsync();
+        }
+        else if (string.IsNullOrWhiteSpace(shipping.TrackingNumber))
+        {
+            shipping.TrackingNumber = $"MV{order.Id:D6}{DateTime.UtcNow:yyMMdd}";
+            if (string.IsNullOrWhiteSpace(shipping.Carrier))
+                shipping.Carrier = "MAVIO Express";
+            await _db.SaveChangesAsync();
+        }
+
+        var seller = await _db.Users
+            .AsNoTracking()
+            .Include(u => u.Stores)
+            .Include(u => u.Addresses)
+            .FirstOrDefaultAsync(u => u.Id == sellerId);
+
+        var sellerStore = seller?.Stores.FirstOrDefault();
+        var sellerAddr = seller?.Addresses.FirstOrDefault(a => a.IsDefault == true) ?? seller?.Addresses.FirstOrDefault();
+        var buyerAddr = order.Address;
+        var payment = order.Payments.FirstOrDefault();
+
+        return new ShippingLabelViewModel
+        {
+            OrderId = order.Id,
+            TrackingNumber = shipping.TrackingNumber!,
+            Carrier = shipping.Carrier ?? "MAVIO Express",
+            ShippingStatus = shipping.Status ?? "ReadyToShip",
+            EstimatedArrival = shipping.EstimatedArrival,
+            OrderDate = order.OrderDate,
+            StoreName = sellerStore?.StoreName ?? seller?.Username ?? "SellerHub Store",
+            SellerAddress = sellerAddr != null
+                ? $"{sellerAddr.Street}, {sellerAddr.City}, {sellerAddr.Country}"
+                : "Kho hàng SellerHub",
+            BuyerName = buyerAddr?.FullName ?? order.Buyer?.Username ?? "Khách hàng",
+            BuyerPhone = buyerAddr?.Phone ?? "—",
+            ShippingAddress = buyerAddr != null
+                ? $"{buyerAddr.Street}, {buyerAddr.City}, {buyerAddr.Country}"
+                : "Chưa có địa chỉ giao hàng",
+            TotalPrice = order.TotalPrice ?? sellerItems.Sum(i => (i.Quantity ?? 0) * (i.UnitPrice ?? 0m)),
+            PaymentMethod = payment?.Method ?? "COD",
+            Items = sellerItems.Select(oi => new OrderProductItem
+            {
+                ProductTitle = oi.Product?.Title ?? "Sản phẩm",
+                ImageUrl = GetFirstImage(oi.Product?.Images),
+                Quantity = oi.Quantity ?? 0,
+                UnitPrice = oi.UnitPrice ?? 0
+            }).ToList()
+        };
+    }
+
     private static List<string> GetNextStatuses(string? current) => current switch
     {
         "Pending" => new() { "Confirmed", "Failed" },

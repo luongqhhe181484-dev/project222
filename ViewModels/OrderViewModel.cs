@@ -45,3 +45,21 @@ public class OrderProductItem
     public decimal UnitPrice { get; set; }
     public decimal Subtotal => Quantity * UnitPrice;
 }
+
+public class ShippingLabelViewModel
+{
+    public int OrderId { get; set; }
+    public string TrackingNumber { get; set; } = string.Empty;
+    public string Carrier { get; set; } = "MAVIO Express";
+    public string ShippingStatus { get; set; } = "ReadyToShip";
+    public DateTime? EstimatedArrival { get; set; }
+    public DateTime? OrderDate { get; set; }
+    public string StoreName { get; set; } = string.Empty;
+    public string SellerAddress { get; set; } = string.Empty;
+    public string BuyerName { get; set; } = string.Empty;
+    public string BuyerPhone { get; set; } = string.Empty;
+    public string ShippingAddress { get; set; } = string.Empty;
+    public decimal TotalPrice { get; set; }
+    public string PaymentMethod { get; set; } = "COD";
+    public List<OrderProductItem> Items { get; set; } = new();
+}

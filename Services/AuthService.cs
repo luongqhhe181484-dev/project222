@@ -7,11 +7,13 @@ namespace SellerPlatform.Services;
 public class AuthService
 {
     private readonly CloneEbayDbContext _db;
+    private readonly IWebHostEnvironment _env;
     private readonly PasswordHasher<User> _passwordHasher = new();
 
-    public AuthService(CloneEbayDbContext db)
+    public AuthService(CloneEbayDbContext db, IWebHostEnvironment env)
     {
         _db = db;
+        _env = env;
     }
 
     /// <summary>
@@ -97,6 +99,32 @@ public class AuthService
             return (false, "Mật khẩu xác nhận không chính xác.", null, null);
         }
 
+        var normalizedFullName = RegisterSellerViewModel.NormalizeSpaces(model.FullName);
+        var normalizedHolder = RegisterSellerViewModel.NormalizeSpaces(model.BankAccountHolderName);
+        var cccd = model.NationalIdNumber.Trim();
+        var swift = model.BankSwiftCode.Trim().ToUpperInvariant();
+        var bankAccount = model.BankAccountNumber.Trim();
+
+        if (!string.Equals(normalizedFullName, normalizedHolder, StringComparison.Ordinal))
+        {
+            return (false, "Tên chủ tài khoản ngân hàng phải trùng khớp 100% với Họ và tên trên CCCD.", null, null);
+        }
+
+        var duplicateCccd = await _db.SellerVerifications
+            .AnyAsync(v => v.NationalIdNumber == cccd && v.UserId != userId);
+        if (duplicateCccd)
+        {
+            return (false, "Số CCCD này đã được sử dụng để đăng ký một gian hàng khác trên hệ thống.", null, null);
+        }
+
+        if (model.IdFrontImage == null || model.IdBackImage == null)
+        {
+            return (false, "Vui lòng tải lên đầy đủ ảnh CCCD mặt trước và mặt sau.", null, null);
+        }
+
+        var frontImageUrl = await SaveKycImageAsync(model.IdFrontImage, userId, "front");
+        var backImageUrl = await SaveKycImageAsync(model.IdBackImage, userId, "back");
+
         Store? activatedStore = null;
         var strategy = _db.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
@@ -138,7 +166,7 @@ public class AuthService
                     _db.Addresses.Add(new Address
                     {
                         UserId = user.Id,
-                        FullName = model.FullName.Trim(),
+                        FullName = normalizedFullName,
                         Phone = model.Phone.Trim(),
                         Street = model.Street.Trim(),
                         City = model.City.Trim(),
@@ -149,13 +177,47 @@ public class AuthService
                 }
                 else
                 {
-                    defaultAddress.FullName = model.FullName.Trim();
+                    defaultAddress.FullName = normalizedFullName;
                     defaultAddress.Phone = model.Phone.Trim();
                     defaultAddress.Street = model.Street.Trim();
                     defaultAddress.City = model.City.Trim();
                     defaultAddress.State = model.City.Trim();
                     defaultAddress.Country = "Việt Nam";
                     defaultAddress.IsDefault = true;
+                }
+
+                // 4. Lưu hồ sơ xác minh CCCD & Liên kết ngân hàng (eBay eKYC + Payouts)
+                var verification = await _db.SellerVerifications.FirstOrDefaultAsync(v => v.UserId == user.Id);
+                if (verification == null)
+                {
+                    verification = new SellerVerification
+                    {
+                        UserId = user.Id,
+                        FullNameOnId = normalizedFullName,
+                        NationalIdNumber = cccd,
+                        DateOfBirth = model.DateOfBirth!.Value.Date,
+                        IdExpiryDate = model.IdExpiryDate!.Value.Date,
+                        IdFrontImageUrl = frontImageUrl,
+                        IdBackImageUrl = backImageUrl,
+                        BankAccountHolderName = normalizedHolder,
+                        BankAccountNumber = bankAccount,
+                        BankSwiftCode = swift,
+                        VerifiedAt = DateTime.UtcNow
+                    };
+                    _db.SellerVerifications.Add(verification);
+                }
+                else
+                {
+                    verification.FullNameOnId = normalizedFullName;
+                    verification.NationalIdNumber = cccd;
+                    verification.DateOfBirth = model.DateOfBirth!.Value.Date;
+                    verification.IdExpiryDate = model.IdExpiryDate!.Value.Date;
+                    verification.IdFrontImageUrl = frontImageUrl;
+                    verification.IdBackImageUrl = backImageUrl;
+                    verification.BankAccountHolderName = normalizedHolder;
+                    verification.BankAccountNumber = bankAccount;
+                    verification.BankSwiftCode = swift;
+                    verification.VerifiedAt = DateTime.UtcNow;
                 }
 
                 await _db.SaveChangesAsync();
@@ -170,6 +232,21 @@ public class AuthService
         });
 
         return (true, null, user, activatedStore);
+    }
+
+    private async Task<string> SaveKycImageAsync(IFormFile file, int userId, string side)
+    {
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var kycDir = Path.Combine(_env.WebRootPath, "uploads", "kyc");
+        Directory.CreateDirectory(kycDir);
+
+        var fileName = $"kyc_{userId}_{side}_{Guid.NewGuid():N}{ext}";
+        var fullPath = Path.Combine(kycDir, fileName);
+
+        await using var stream = new FileStream(fullPath, FileMode.Create);
+        await file.CopyToAsync(stream);
+
+        return $"/uploads/kyc/{fileName}";
     }
 
     private bool VerifyPasswordInternal(User user, string plainPassword, out bool needsRehash)

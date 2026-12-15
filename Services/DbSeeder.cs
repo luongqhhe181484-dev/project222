@@ -66,6 +66,28 @@ public static class DbSeeder
                 phone: "0933445566",
                 storeName: "Lê Tech Store");
 
+            await EnsureSeedUserAsync(
+                db,
+                hasher,
+                username: "seller_unverified",
+                email: "unverified@sellerhub.vn",
+                plainPassword: "Password@123",
+                role: "Seller",
+                fullName: "Phạm Chờ Duyệt",
+                phone: "0944556677",
+                storeName: "Shop Chưa Xác Minh");
+
+            await EnsureSeedUserAsync(
+                db,
+                hasher,
+                username: "guest",
+                email: "guest@sellerhub.vn",
+                plainPassword: "Password@123",
+                role: "Buyer",
+                fullName: "Khách Mới",
+                phone: "0955667788",
+                storeName: null);
+
             await EnsureSampleDataAsync(db);
         }
         catch (Exception ex)
@@ -180,6 +202,24 @@ BEGIN
         [content] NVARCHAR(MAX) NOT NULL,
         [status] NVARCHAR(30) DEFAULT 'Submitted',
         [createdAt] DATETIME DEFAULT GETDATE()
+    );
+END
+
+IF OBJECT_ID('dbo.SellerVerification', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.[SellerVerification] (
+        [id] INT IDENTITY(1,1) PRIMARY KEY,
+        [userId] INT NOT NULL FOREIGN KEY REFERENCES dbo.[User](id),
+        [fullNameOnId] NVARCHAR(100) NOT NULL,
+        [nationalIdNumber] VARCHAR(12) NOT NULL UNIQUE,
+        [dateOfBirth] DATE NOT NULL,
+        [idExpiryDate] DATE NOT NULL,
+        [idFrontImageUrl] NVARCHAR(255) NOT NULL,
+        [idBackImageUrl] NVARCHAR(255) NOT NULL,
+        [bankAccountHolderName] NVARCHAR(100) NOT NULL,
+        [bankAccountNumber] VARCHAR(30) NOT NULL,
+        [bankSwiftCode] VARCHAR(11) NOT NULL,
+        [verifiedAt] DATETIME DEFAULT GETDATE()
     );
 END";
         await db.Database.ExecuteSqlRawAsync(sql);
@@ -324,6 +364,120 @@ END";
                         ResolvedByAdmin = false
                     }
                 );
+                await db.SaveChangesAsync();
+            }
+        }
+
+        // Bổ sung bản ghi Payment mẫu cho các đơn hàng chưa có thông tin thanh toán
+        var ordersWithoutPayment = await db.OrderTables
+            .Where(o => !db.Payments.Any(p => p.OrderId == o.Id))
+            .ToListAsync();
+
+        if (ordersWithoutPayment.Any())
+        {
+            foreach (var ord in ordersWithoutPayment)
+            {
+                var isDelivered = string.Equals(ord.Status, "Delivered", StringComparison.OrdinalIgnoreCase);
+                var isFailed = string.Equals(ord.Status, "Failed", StringComparison.OrdinalIgnoreCase);
+                db.Payments.Add(new Payment
+                {
+                    OrderId = ord.Id,
+                    UserId = ord.BuyerId,
+                    Amount = ord.TotalPrice ?? 0m,
+                    Method = isDelivered ? "VNPay" : "COD",
+                    Status = isDelivered ? "Paid" : (isFailed ? "Failed" : "Pending"),
+                    PaidAt = isDelivered ? (ord.OrderDate ?? DateTime.UtcNow) : null
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // Bổ sung Coupon mẫu cho sản phẩm của nguyenseller nếu chưa có
+        var firstSellerProduct = await db.Products.FirstOrDefaultAsync(p => p.SellerId == seller1.Id);
+        if (firstSellerProduct != null && !await db.Coupons.AnyAsync(c => c.ProductId == firstSellerProduct.Id))
+        {
+            var now = DateTime.UtcNow;
+            if (!await db.Coupons.AnyAsync(c => c.Code == "GIAM10PRO"))
+            {
+                db.Coupons.Add(new Coupon
+                {
+                    Code = "GIAM10PRO",
+                    DiscountPercent = 10,
+                    StartDate = now.AddDays(-3),
+                    EndDate = now.AddDays(30),
+                    MaxUsage = 50,
+                    ProductId = firstSellerProduct.Id
+                });
+            }
+            if (!await db.Coupons.AnyAsync(c => c.Code == "FLASH20"))
+            {
+                db.Coupons.Add(new Coupon
+                {
+                    Code = "FLASH20",
+                    DiscountPercent = 20,
+                    StartDate = now.AddDays(-1),
+                    EndDate = now.AddDays(14),
+                    MaxUsage = 20,
+                    ProductId = firstSellerProduct.Id
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // Cập nhật ảnh cho các sản phẩm mẫu chưa có ảnh + bổ sung thêm sản phẩm phong phú cho trang Home
+        var imageMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Tai nghe Bluetooth Pro ANC"] = "/images/products/headphones.svg",
+            ["Bàn phím cơ không dây 75%"] = "/images/products/keyboard.svg",
+            ["Chuột công thái học Silent"] = "/images/products/mouse.svg",
+            ["Loa mini di động (Shop khác)"] = "/images/products/speaker.svg"
+        };
+
+        var existingProducts = await db.Products.ToListAsync();
+        var updatedImg = false;
+        foreach (var prod in existingProducts)
+        {
+            if (string.IsNullOrWhiteSpace(prod.Images) && prod.Title != null && imageMap.TryGetValue(prod.Title, out var imgPath))
+            {
+                prod.Images = imgPath;
+                updatedImg = true;
+            }
+        }
+        if (updatedImg)
+        {
+            await db.SaveChangesAsync();
+        }
+
+        var extraCatalog = new[]
+        {
+            new { Title = "Giày thể thao Urban Runner", Desc = "Đế êm thoáng khí, phong cách năng động hằng ngày.", Price = 1490000m, Img = "/images/products/sneaker.jpg", SellerId = seller1.Id, Qty = 25 },
+            new { Title = "Đồng hồ thông minh MAVIO Watch", Desc = "Màn hình AMOLED, đo nhịp tim và thông báo cuộc gọi.", Price = 2390000m, Img = "/images/products/smartwatch.jpg", SellerId = seller1.Id, Qty = 14 },
+            new { Title = "Laptop Ultrabook 14 Pro", Desc = "Thiết kế nhôm nguyên khối mỏng nhẹ, pin 12 giờ.", Price = 16900000m, Img = "/images/products/laptop.svg", SellerId = seller2.Id, Qty = 8 },
+            new { Title = "Máy pha cà phê Espresso Mini", Desc = "Áp suất 15 bar pha cà phê chuẩn vị tại nhà.", Price = 2150000m, Img = "/images/products/coffeemaker.svg", SellerId = seller2.Id, Qty = 12 }
+        };
+
+        foreach (var item in extraCatalog)
+        {
+            if (!await db.Products.AnyAsync(p => p.Title == item.Title))
+            {
+                var p = new Product
+                {
+                    SellerId = item.SellerId,
+                    CategoryId = catId,
+                    Title = item.Title,
+                    Description = item.Desc,
+                    Price = item.Price,
+                    IsAuction = false,
+                    Images = item.Img
+                };
+                db.Products.Add(p);
+                await db.SaveChangesAsync();
+                db.Inventories.Add(new Inventory
+                {
+                    ProductId = p.Id,
+                    Quantity = item.Qty,
+                    LastUpdated = DateTime.UtcNow
+                });
                 await db.SaveChangesAsync();
             }
         }

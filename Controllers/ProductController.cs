@@ -28,8 +28,9 @@ public class ProductController : Controller
         return View(vm);
     }
 
-    // ── Đăng sản phẩm mới ─────────────────────────────────────────────────
+    // ── Đăng sản phẩm mới (Chỉ Seller đã xác minh mới được đăng) ───────────
     [HttpGet]
+    [Authorize(Roles = "VerifiedSeller,Admin")]
     public async Task<IActionResult> Create()
     {
         var vm = await _productService.GetCreateFormAsync();
@@ -37,6 +38,7 @@ public class ProductController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "VerifiedSeller,Admin")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("create-product")]
     public async Task<IActionResult> Create(ProductCreateViewModel vm)

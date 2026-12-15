@@ -124,7 +124,7 @@ public class AccountController : Controller
         var (success, errorMessage, updatedUser, store) = await _authService.ActivateSellerModeAsync(userId, model);
         if (!success || updatedUser == null)
         {
-            ModelState.AddModelError(nameof(model.CurrentPassword), errorMessage ?? "Không thể kích hoạt tài khoản bán hàng.");
+            ModelState.AddModelError(string.Empty, errorMessage ?? "Không thể kích hoạt tài khoản bán hàng.");
             return View(model);
         }
 
@@ -146,6 +146,12 @@ public class AccountController : Controller
     [AllowAnonymous]
     public IActionResult AccessDenied()
     {
+        if (User.IsInRole("Seller"))
+        {
+            TempData["Error"] = "Tài khoản Người bán của bạn chưa được xác minh (VerifiedSeller) nên chưa thể đăng sản phẩm mới.";
+            return RedirectToAction("Index", "Product");
+        }
+
         TempData["Error"] = "Bạn cần kích hoạt chế độ Người bán để truy cập chức năng này.";
         return RedirectToAction(nameof(RegisterSeller));
     }
@@ -160,7 +166,7 @@ public class AccountController : Controller
             AccountUsername = user.Username,
             AccountEmail = user.Email,
             StoreName = store?.StoreName ?? $"{user.Username} Shop",
-            FullName = defaultAddress?.FullName ?? user.Username ?? string.Empty,
+            FullName = string.Empty,
             Phone = defaultAddress?.Phone ?? string.Empty,
             Street = defaultAddress?.Street ?? string.Empty,
             City = defaultAddress?.City ?? string.Empty,

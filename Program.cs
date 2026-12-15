@@ -207,9 +207,10 @@ app.MapControllerRoute(
     pattern: "store/{id:int}",
     defaults: new { controller = "Store", action = "PublicStore" });
 
-// Đường dẫn MVC mặc định trỏ đầu tiên về màn hình Đăng nhập (Account/Login)
+// Đường dẫn MVC mặc định: / vào Home/Index (chưa đăng nhập sẽ tự chuyển sang Account/Login),
+// đồng thời /Dashboard, /Product, /Order... tự trỏ về action Index
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Account}/{action=Login}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

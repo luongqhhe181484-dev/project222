@@ -5,7 +5,7 @@ using SellerPlatform.Models;
 
 namespace SellerPlatform.Controllers;
 
-[Authorize]
+[AllowAnonymous]
 public class HomeController : Controller
 {
     private readonly CloneEbayDbContext _db;
@@ -16,15 +16,21 @@ public class HomeController : Controller
     }
 
     /// <summary>
-    /// Trang chủ mua sắm giả lập sau khi User đăng nhập (chứa nút Chuyển đổi Bán hàng)
+    /// Trang chủ mua sắm MAVIO: khách vãng lai xem được ngay, sau khi đăng nhập hiện nút Seller Hub / Gian bán hàng
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> Index(string? q = null)
+    public async Task<IActionResult> Index(string? q = null, int? categoryId = null)
     {
         var query = _db.Products
             .AsNoTracking()
             .Include(p => p.Category)
+            .Where(p => p.Title == null || !p.Title.StartsWith("[ẨN] "))
             .AsQueryable();
+
+        if (categoryId.HasValue && categoryId.Value > 0)
+        {
+            query = query.Where(p => p.CategoryId == categoryId.Value);
+        }
 
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -38,6 +44,8 @@ public class HomeController : Controller
             .ToListAsync();
 
         ViewBag.SearchQuery = q;
+        ViewBag.SelectedCategoryId = categoryId;
+        ViewBag.Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
         return View(products);
     }
 }

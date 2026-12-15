@@ -7,102 +7,347 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đăng ký Kênh Người Bán - SellerHub</title>
+    <title>Đăng ký Gian hàng - mavio Seller Hub</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="~/css/marketplace.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/register-seller.css" asp-append-version="true" />
 </head>
-<body class="mp-onboard-body">
-    <div class="mp-onboard-card mp-onboard-card--wide">
-        <div class="mp-onboard-brand">
-            <span class="mp-logo-box mp-logo-box--orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                    <path d="M3 6h18" />
-                    <path d="M16 10a4 4 0 0 1-8 0" />
-                </svg>
-            </span>
-            <div>
-                <div class="mp-onboard-brand-title">SellerHub • MAVIO</div>
-                <div class="mp-onboard-brand-sub">ĐĂNG KÝ &amp; LIÊN KẾT KÊNH NGƯỜI BÁN</div>
+<body>
+    <!-- Top Header chuẩn eBay Seller Onboarding -->
+    <header class="eb-topbar">
+        <div class="eb-topbar-inner">
+            <div class="eb-brand-wrap">
+                <a asp-controller="Home" asp-action="Index" class="mavio-wordmark" aria-label="mavio">
+                    <span class="c-red">m</span><span class="c-blue">a</span><span class="c-yellow">v</span><span class="c-green">i</span><span class="c-blue">o</span>
+                </a>
+                <span class="eb-brand-tag">Seller Onboarding</span>
+            </div>
+            <a asp-controller="Home" asp-action="Index" class="eb-back-link">&larr; Quay lại Trang chủ</a>
+        </div>
+    </header>
+
+    <main class="eb-page">
+        <!-- Thanh tiến trình 4 bước -->
+        <div class="eb-stepper" aria-label="Các bước đăng ký gian hàng">
+            <div class="eb-step is-active">
+                <span class="eb-step-num">1</span>
+                <span>Gian hàng &amp; Địa chỉ</span>
+            </div>
+            <div class="eb-step is-active">
+                <span class="eb-step-num">2</span>
+                <span>Xác minh CCCD (eKYC)</span>
+            </div>
+            <div class="eb-step is-active">
+                <span class="eb-step-num">3</span>
+                <span>Ngân hàng nhận tiền</span>
+            </div>
+            <div class="eb-step is-active">
+                <span class="eb-step-num">4</span>
+                <span>Bảo mật &amp; Kích hoạt</span>
             </div>
         </div>
 
-        <h1>Thiết lập Gian hàng của bạn</h1>
-      
+        <div class="eb-layout">
+            <!-- CỘT TRÁI: FORM ĐĂNG KÝ CHÍNH -->
+            <section class="eb-card">
+                <div class="eb-card-header">
+                    <h1>Let's get your seller account verified</h1>
+                    <p>Hoàn tất hồ sơ Gian hàng, xác minh CCCD 12 số và liên kết tài khoản ngân hàng theo chuẩn eBay để bắt đầu kinh doanh trên mavio.</p>
+                </div>
 
-        <!-- Khối hiển thị thông tin User đăng nhập ban đầu (chỉ đọc từ Server) -->
-        <div class="mp-linked-account">
-            <div class="mp-linked-head">
-                <span class="mp-linked-badge">Tài khoản liên kết</span>
-                
-            </div>
-            <div class="mp-linked-grid">
-                <div>
-                    <span class="mp-linked-label">Tên đăng nhập</span>
-                    <strong>@(Model.AccountUsername ?? "Chưa cập nhật")</strong>
+                <!-- Tài khoản gốc đang liên kết -->
+                <div class="eb-linked-box">
+                    <div class="eb-linked-meta">
+                        <div>
+                            <span class="eb-linked-label">Tên đăng nhập</span>
+                            <span class="eb-linked-val">@(Model.AccountUsername ?? "Chưa cập nhật")</span>
+                        </div>
+                        <div>
+                            <span class="eb-linked-label">Email tài khoản</span>
+                            <span class="eb-linked-val">@(Model.AccountEmail ?? "Chưa cập nhật")</span>
+                        </div>
+                    </div>
+                    <span class="eb-verified-chip">✓ Tài khoản gốc đã liên kết</span>
                 </div>
-                <div>
-                    <span class="mp-linked-label">Email tài khoản</span>
-                    <strong>@(Model.AccountEmail ?? "Chưa cập nhật")</strong>
+
+                @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="eb-error-summary" role="alert">
+                        @Html.ValidationSummary(excludePropertyErrors: true)
+                    </div>
+                }
+
+                <form asp-controller="Account" asp-action="RegisterSeller" method="post" enctype="multipart/form-data" novalidate>
+                    @Html.AntiForgeryToken()
+
+                    <!-- BƯỚC 1: GIAN HÀNG & ĐỊA CHỈ -->
+                    <div class="eb-section">
+                        <div class="eb-section-head">
+                            <h2>1. Thông tin Gian hàng &amp; Địa chỉ thường trú / kho</h2>
+                            <p>Địa chỉ khai báo cần khớp với mặt sau CCCD và là địa chỉ lấy hàng mặc định của shop.</p>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label asp-for="StoreName">Tên Gian hàng <span class="eb-req">*</span></label>
+                                <input asp-for="StoreName" id="storeNameInput" type="text" placeholder="VD: Minh Khoi Official Store" />
+                                <span asp-validation-for="StoreName" class="eb-field-error"></span>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="Phone">Số điện thoại liên hệ <span class="eb-req">*</span></label>
+                                <input asp-for="Phone" type="text" placeholder="VD: 0901234567" />
+                                <span asp-validation-for="Phone" class="eb-field-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label asp-for="Street">Địa chỉ thường trú / kho lấy hàng <span class="eb-req">*</span></label>
+                                <input asp-for="Street" type="text" placeholder="Số nhà, tên đường, phường/xã..." />
+                                <span asp-validation-for="Street" class="eb-field-error"></span>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="City">Tỉnh / Thành phố <span class="eb-req">*</span></label>
+                                <input asp-for="City" type="text" placeholder="VD: Hà Nội" />
+                                <span asp-validation-for="City" class="eb-field-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="eb-field">
+                            <label asp-for="Description">Mô tả ngắn về Gian hàng</label>
+                            <textarea asp-for="Description" rows="2" placeholder="Giới thiệu mặt hàng kinh doanh chính của bạn..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 2: XÁC MINH CCCD -->
+                    <div class="eb-section">
+                        <div class="eb-section-head">
+                            <h2>2. Xác minh Danh tính cá nhân (CCCD 12 số)</h2>
+                            <p>Họ tên viết IN HOA KHÔNG DẤU khớp 100% mặt trước CCCD, đủ 18 tuổi, còn hạn và tải đủ 2 mặt ảnh.</p>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label asp-for="FullName">Họ và tên trên CCCD (IN HOA KHÔNG DẤU) <span class="eb-req">*</span></label>
+                                <input asp-for="FullName" id="cccdFullName" type="text" placeholder="VD: NGUYEN VAN A" style="text-transform: uppercase;" />
+                                <span asp-validation-for="FullName" class="eb-field-error"></span>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="NationalIdNumber">Số CCCD gắn chip (12 chữ số) <span class="eb-req">*</span></label>
+                                <input asp-for="NationalIdNumber" id="cccdNumber" type="text" maxlength="12" inputmode="numeric" placeholder="VD: 001201012345" />
+                                <span asp-validation-for="NationalIdNumber" class="eb-field-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label asp-for="DateOfBirth">Ngày tháng năm sinh (từ đủ 18 tuổi) <span class="eb-req">*</span></label>
+                                <input asp-for="DateOfBirth" type="date" />
+                                <span asp-validation-for="DateOfBirth" class="eb-field-error"></span>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="IdExpiryDate">Có giá trị đến (Ngày hết hạn CCCD) <span class="eb-req">*</span></label>
+                                <input asp-for="IdExpiryDate" type="date" />
+                                <span asp-validation-for="IdExpiryDate" class="eb-field-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label asp-for="IdFrontImage">Ảnh CCCD Mặt trước <span class="eb-req">*</span></label>
+                                <div class="eb-upload-box">
+                                    <input asp-for="IdFrontImage" id="idFrontInput" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                                    <span class="eb-upload-hint" id="idFrontLabel">Chọn ảnh rõ nét (.jpg, .png, .webp &le; 5MB)</span>
+                                </div>
+                                <span asp-validation-for="IdFrontImage" class="eb-field-error"></span>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="IdBackImage">Ảnh CCCD Mặt sau <span class="eb-req">*</span></label>
+                                <div class="eb-upload-box">
+                                    <input asp-for="IdBackImage" id="idBackInput" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                                    <span class="eb-upload-hint" id="idBackLabel">Chọn ảnh rõ nét (.jpg, .png, .webp &le; 5MB)</span>
+                                </div>
+                                <span asp-validation-for="IdBackImage" class="eb-field-error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 3: LIÊN KẾT NGÂN HÀNG -->
+                    <div class="eb-section">
+                        <div class="eb-section-head">
+                            <h2>3. Liên kết Tài khoản Ngân hàng (Managed Payouts)</h2>
+                            <p>Tên chủ tài khoản ngân hàng bắt buộc trùng khớp 100% với Họ tên trên CCCD.</p>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label asp-for="BankAccountHolderName">Tên chủ tài khoản ngân hàng <span class="eb-req">*</span></label>
+                                <input asp-for="BankAccountHolderName" id="bankHolderName" type="text" placeholder="VD: NGUYEN VAN A" style="text-transform: uppercase;" />
+                                <span asp-validation-for="BankAccountHolderName" class="eb-field-error"></span>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="BankAccountNumber">Số tài khoản thanh toán <span class="eb-req">*</span></label>
+                                <input asp-for="BankAccountNumber" type="text" inputmode="numeric" placeholder="VD: 19036888999012" />
+                                <span asp-validation-for="BankAccountNumber" class="eb-field-error"></span>
+                            </div>
+                        </div>
+
+                        <div class="eb-grid-2">
+                            <div class="eb-field">
+                                <label for="bankQuickSelect">Chọn nhanh Ngân hàng Việt Nam</label>
+                                <select id="bankQuickSelect">
+                                    <option value="">-- Chọn ngân hàng để điền SWIFT --</option>
+                                    <option value="BFTVVNVX">Vietcombank (BFTVVNVX)</option>
+                                    <option value="VTCBVNVX">Techcombank (VTCBVNVX)</option>
+                                    <option value="ASCBVNVX">ACB (ASCBVNVX)</option>
+                                    <option value="BIDVVNVX">BIDV (BIDVVNVX)</option>
+                                    <option value="ICBVVNVX">VietinBank (ICBVVNVX)</option>
+                                    <option value="MSCBVNVX">MB Bank (MSCBVNVX)</option>
+                                    <option value="TPBVVNVX">TPBank (TPBVVNVX)</option>
+                                    <option value="VPBKVNVX">VPBank (VPBKVNVX)</option>
+                                </select>
+                            </div>
+
+                            <div class="eb-field">
+                                <label asp-for="BankSwiftCode">Mã SWIFT / BIC <span class="eb-req">*</span></label>
+                                <input asp-for="BankSwiftCode" id="swiftCodeInput" type="text" maxlength="11" placeholder="VD: BFTVVNVX" style="text-transform: uppercase;" />
+                                <span asp-validation-for="BankSwiftCode" class="eb-field-error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 4: XÁC NHẬN MẬT KHẨU -->
+                    <div class="eb-security-box">
+                        <div class="eb-field" style="margin-bottom:0;">
+                            <label asp-for="CurrentPassword">4. Xác nhận mật khẩu đăng nhập hiện tại <span class="eb-req">*</span></label>
+                            <input asp-for="CurrentPassword" type="password" placeholder="Nhập lại mật khẩu để xác nhận chính chủ..." autocomplete="current-password" />
+                            <span asp-validation-for="CurrentPassword" class="eb-field-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="eb-actions">
+                        <a asp-controller="Home" asp-action="Index" class="eb-btn-secondary">Hủy &amp; Quay lại</a>
+                        <button type="submit" class="eb-btn-primary">Verify &amp; Start Selling</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- CỘT PHẢI: SIDEBAR HƯỚNG DẪN & CHECKLIST CHUẨN EBAY -->
+            <aside class="eb-sidebar" aria-label="Tiêu chuẩn xác minh eBay">
+                <div class="eb-side-card">
+                    <h3>Kiểm tra nhanh trước khi gửi</h3>
+                    <p>Hệ thống tự động đối chiếu các điều kiện bắt buộc giống quy trình xác minh của eBay:</p>
+                    <ul class="eb-checklist">
+                        <li class="eb-check-item" id="chkStore">
+                            <span class="eb-check-dot">✓</span>
+                            <span>Tên Gian hàng hợp lệ (&ge; 3 ký tự)</span>
+                        </li>
+                        <li class="eb-check-item" id="chkCccd">
+                            <span class="eb-check-dot">✓</span>
+                            <span>Số CCCD gắn chip đủ 12 chữ số</span>
+                        </li>
+                        <li class="eb-check-item" id="chkMatch">
+                            <span class="eb-check-dot">✓</span>
+                            <span>Họ tên CCCD &amp; Chủ TK Ngân hàng trùng khớp 100%</span>
+                        </li>
+                        <li class="eb-check-item" id="chkImages">
+                            <span class="eb-check-dot">✓</span>
+                            <span>Đã chọn đủ 2 ảnh CCCD mặt trước &amp; sau</span>
+                        </li>
+                        <li class="eb-check-item" id="chkSwift">
+                            <span class="eb-check-dot">✓</span>
+                            <span>Mã SWIFT/BIC ngân hàng hợp lệ (8–11 ký tự)</span>
+                        </li>
+                    </ul>
                 </div>
-            </div>
+
+                <div class="eb-side-card">
+                    <h3>Lưu ý bảo mật eBay</h3>
+                    <p>Mỗi số CCCD chỉ được gắn với <strong>01 danh tính người bán duy nhất</strong>. Không sử dụng tài khoản ngân hàng của bên thứ ba để nhận tiền bán hàng.</p>
+                </div>
+            </aside>
         </div>
+    </main>
 
-        <form asp-controller="Account" asp-action="RegisterSeller" method="post" class="mp-onboard-form" novalidate>
-            @Html.AntiForgeryToken()
+    <script>
+        (function () {
+            const storeInput = document.getElementById("storeNameInput");
+            const cccdName = document.getElementById("cccdFullName");
+            const cccdNum = document.getElementById("cccdNumber");
+            const bankHolder = document.getElementById("bankHolderName");
+            const bankSelect = document.getElementById("bankQuickSelect");
+            const swiftInput = document.getElementById("swiftCodeInput");
+            const frontInput = document.getElementById("idFrontInput");
+            const backInput = document.getElementById("idBackInput");
+            const frontLabel = document.getElementById("idFrontLabel");
+            const backLabel = document.getElementById("idBackLabel");
 
-            <div class="mp-field-row">
-                <div class="mp-field">
-                    <label asp-for="StoreName">Tên Gian hàng <span class="req">*</span></label>
-                    <input asp-for="StoreName" placeholder="Ví dụ: Minh Khôi Official Store" />
-                    <span asp-validation-for="StoreName" class="mp-field-error"></span>
-                </div>
+            function norm(val) {
+                return (val || "").trim().replace(/\s+/g, " ").toUpperCase();
+            }
 
-                <div class="mp-field">
-                    <label asp-for="FullName">Họ tên chủ Gian hàng <span class="req">*</span></label>
-                    <input asp-for="FullName" placeholder="Nhập họ và tên..." />
-                    <span asp-validation-for="FullName" class="mp-field-error"></span>
-                </div>
-            </div>
+            function refreshChecklist() {
+                const storeOk = (storeInput?.value || "").trim().length >= 3;
+                const cccdOk = /^\d{12}$/.test((cccdNum?.value || "").trim());
+                const n1 = norm(cccdName?.value);
+                const n2 = norm(bankHolder?.value);
+                const matchOk = n1.length >= 3 && /^[A-Z]+(\s+[A-Z]+)+$/.test(n1) && n1 === n2;
+                const imgOk = (frontInput?.files?.length || 0) > 0 && (backInput?.files?.length || 0) > 0;
+                const swiftOk = /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(norm(swiftInput?.value));
 
-            <div class="mp-field-row">
-                <div class="mp-field">
-                    <label asp-for="Phone">Số điện thoại lấy hàng <span class="req">*</span></label>
-                    <input asp-for="Phone" placeholder="Nhập số điện thoại..." />
-                    <span asp-validation-for="Phone" class="mp-field-error"></span>
-                </div>
+                document.getElementById("chkStore")?.classList.toggle("is-ok", storeOk);
+                document.getElementById("chkCccd")?.classList.toggle("is-ok", cccdOk);
+                document.getElementById("chkMatch")?.classList.toggle("is-ok", matchOk);
+                document.getElementById("chkImages")?.classList.toggle("is-ok", imgOk);
+                document.getElementById("chkSwift")?.classList.toggle("is-ok", swiftOk);
+            }
 
-                <div class="mp-field">
-                    <label asp-for="City">Tỉnh / Thành phố <span class="req">*</span></label>
-                    <input asp-for="City" placeholder="Ví dụ: Hà Nội" />
-                    <span asp-validation-for="City" class="mp-field-error"></span>
-                </div>
-            </div>
+            if (bankSelect && swiftInput) {
+                bankSelect.addEventListener("change", function () {
+                    if (bankSelect.value) {
+                        swiftInput.value = bankSelect.value;
+                        refreshChecklist();
+                    }
+                });
+            }
 
-            <div class="mp-field">
-                <label asp-for="Street">Địa chỉ kho / nơi lấy hàng <span class="req">*</span></label>
-                <input asp-for="Street" placeholder="Số nhà, tên đường, phường/xã..." />
-                <span asp-validation-for="Street" class="mp-field-error"></span>
-            </div>
+            [cccdName, bankHolder, swiftInput].forEach(function (el) {
+                if (el) {
+                    el.addEventListener("blur", function () {
+                        el.value = norm(el.value);
+                        refreshChecklist();
+                    });
+                    el.addEventListener("input", refreshChecklist);
+                }
+            });
 
-            <div class="mp-field">
-                <label asp-for="Description">Mô tả ngắn về Gian hàng</label>
-                <textarea asp-for="Description" rows="2" placeholder="Giới thiệu mặt hàng kinh doanh chính của bạn..."></textarea>
-            </div>
+            [storeInput, cccdNum].forEach(function (el) {
+                if (el) el.addEventListener("input", refreshChecklist);
+            });
 
-            <div class="mp-field mp-field--security">
-                <label asp-for="CurrentPassword">Xác nhận mật khẩu hiện tại <span class="req">*</span></label>
-                <input asp-for="CurrentPassword" type="password" placeholder="Nhập lại mật khẩu đăng nhập để xác nhận chính chủ..." autocomplete="current-password" />
-                <span asp-validation-for="CurrentPassword" class="mp-field-error"></span>
-            </div>
+            if (frontInput && frontLabel) {
+                frontInput.addEventListener("change", function () {
+                    frontLabel.textContent = frontInput.files.length > 0 ? "Đã chọn: " + frontInput.files[0].name : "Chọn ảnh rõ nét (.jpg, .png, .webp ≤ 5MB)";
+                    refreshChecklist();
+                });
+            }
 
-            <div class="mp-onboard-actions">
-                <a class="mp-btn-back" asp-controller="Home" asp-action="Index">← Quay lại Trang chủ</a>
-                <button type="submit" class="mp-btn-activate">Xác nhận &amp; Vào Kênh Người Bán</button>
-            </div>
-        </form>
-    </div>
+            if (backInput && backLabel) {
+                backInput.addEventListener("change", function () {
+                    backLabel.textContent = backInput.files.length > 0 ? "Đã chọn: " + backInput.files[0].name : "Chọn ảnh rõ nét (.jpg, .png, .webp ≤ 5MB)";
+                    refreshChecklist();
+                });
+            }
+
+            refreshChecklist();
+        })();
+    </script>
 </body>
 </html>

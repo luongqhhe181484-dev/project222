@@ -13,10 +13,18 @@
     };
 }
 
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
-    <h5 class="fw-semibold mb-0">Đơn hàng #@Model.OrderId</h5>
-    <span class="badge bg-@badgeClass@(badgeClass == "warning" ? " text-dark" : "")">@statusLabel</span>
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h5 class="fw-semibold mb-0">Đơn hàng #@Model.OrderId</h5>
+        <span class="badge bg-@badgeClass@(badgeClass == "warning" ? " text-dark" : "")">@statusLabel</span>
+    </div>
+    @if (Model.Status != "Failed")
+    {
+        <a asp-action="ShippingLabel" asp-route-id="@Model.OrderId" target="_blank" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-printer me-1"></i>In phiếu vận chuyển
+        </a>
+    }
 </div>
 
 <div class="row g-3">
@@ -128,7 +136,7 @@
                                         <span class="fw-semibold small">@item.ProductTitle</span>
                                     </div>
                                 </td>
-                                <td class="text-center">x@item.Quantity</td>
+                                <td class="text-center">x@(item.Quantity)</td>
                                 <td class="text-end">@item.UnitPrice.ToString("N0") ₫</td>
                                 <td class="text-end fw-semibold">@item.Subtotal.ToString("N0") ₫</td>
                             </tr>

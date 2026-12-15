@@ -1,0 +1,494 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: #f7f8fa;
+    color: #111827;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   TOP BAR CHUẨN EBAY ONBOARDING
+   ========================================================================== */
+.eb-topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.eb-topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.eb-brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.mavio-wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    font-size: 2.1rem;
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 1;
+    user-select: none;
+}
+
+.c-red { color: #e53238; }
+.c-blue { color: #0064d2; }
+.c-yellow { color: #f5af02; }
+.c-green { color: #86b817; }
+
+.eb-brand-tag {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #0064d2;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.eb-back-link {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #0064d2;
+}
+
+.eb-back-link:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   STEPPER & MAIN LAYOUT
+   ========================================================================== */
+.eb-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 24px 56px;
+}
+
+.eb-stepper {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.eb-step {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #4b5563;
+}
+
+.eb-step.is-active {
+    border-color: #0064d2;
+    background: #f0f6ff;
+    color: #0f172a;
+}
+
+.eb-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    color: #374151;
+    font-size: 0.76rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.eb-step.is-active .eb-step-num {
+    background: #0064d2;
+    color: #ffffff;
+}
+
+.eb-layout {
+    display: grid;
+    grid-template-columns: 1.65fr 0.95fr;
+    gap: 24px;
+    align-items: start;
+}
+
+/* ==========================================================================
+   MAIN FORM CARD
+   ========================================================================== */
+.eb-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+    padding: 32px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+.eb-card-header h1 {
+    margin: 0 0 6px;
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #111827;
+}
+
+.eb-card-header p {
+    margin: 0 0 20px;
+    font-size: 0.9rem;
+    color: #4b5563;
+}
+
+/* Linked Account Banner */
+.eb-linked-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.eb-linked-meta {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+}
+
+.eb-linked-label {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 2px;
+}
+
+.eb-linked-val {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.eb-verified-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+/* Error Summary */
+.eb-error-summary {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    margin-bottom: 18px;
+}
+
+.eb-error-summary ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+/* Form Sections */
+.eb-section {
+    padding-top: 22px;
+    margin-top: 22px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.eb-section:first-of-type {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: none;
+}
+
+.eb-section-head {
+    margin-bottom: 14px;
+}
+
+.eb-section-head h2 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #111827;
+}
+
+.eb-section-head p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.eb-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.eb-field {
+    margin-bottom: 14px;
+}
+
+.eb-field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 6px;
+}
+
+.eb-req {
+    color: #e53238;
+}
+
+.eb-field input[type="text"],
+.eb-field input[type="password"],
+.eb-field input[type="date"],
+.eb-field select,
+.eb-field textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 13px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: #111827;
+    background: #ffffff;
+    transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.eb-field input:focus,
+.eb-field select:focus,
+.eb-field textarea:focus {
+    outline: none;
+    border-color: #0064d2;
+    box-shadow: 0 0 0 3px rgba(0, 100, 210, 0.12);
+}
+
+.eb-field-error {
+    display: block;
+    font-size: 0.76rem;
+    color: #dc2626;
+    margin-top: 4px;
+    font-weight: 500;
+}
+
+/* Upload Dropzones */
+.eb-upload-box {
+    border: 1.5px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 14px;
+    background: #f8fafc;
+    transition: border-color 0.18s, background-color 0.18s;
+}
+
+.eb-upload-box:hover {
+    border-color: #0064d2;
+    background: #f0f6ff;
+}
+
+.eb-upload-box input[type="file"] {
+    width: 100%;
+    font-size: 0.82rem;
+    font-family: inherit;
+}
+
+.eb-upload-hint {
+    font-size: 0.74rem;
+    color: #64748b;
+    margin-top: 6px;
+    display: block;
+}
+
+/* Security Box & Submit */
+.eb-security-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-top: 18px;
+}
+
+.eb-actions {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.eb-btn-secondary {
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #374151;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.eb-btn-secondary:hover {
+    background: #f3f4f6;
+}
+
+.eb-btn-primary {
+    padding: 13px 32px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(180deg, #0b66d4 0%, #0654ba 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(6, 84, 186, 0.25);
+    transition: filter 0.18s, transform 0.12s;
+}
+
+.eb-btn-primary:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   RIGHT SIDEBAR (EBAY VERIFICATION CHECKLIST)
+   ========================================================================== */
+.eb-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    position: sticky;
+    top: 84px;
+}
+
+.eb-side-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03);
+}
+
+.eb-side-card h3 {
+    margin: 0 0 10px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #111827;
+}
+
+.eb-side-card p {
+    margin: 0 0 14px;
+    font-size: 0.82rem;
+    color: #4b5563;
+    line-height: 1.5;
+}
+
+.eb-checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.82rem;
+}
+
+.eb-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: #475569;
+}
+
+.eb-check-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: transparent;
+}
+
+.eb-check-item.is-ok {
+    color: #065f46;
+    font-weight: 600;
+}
+
+.eb-check-item.is-ok .eb-check-dot {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+}
+
+@media (max-width: 960px) {
+    .eb-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .eb-sidebar {
+        position: static;
+    }
+
+    .eb-stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .eb-grid-2,
+    .eb-stepper {
+        grid-template-columns: 1fr;
+    }
+
+    .eb-card {
+        padding: 22px 18px;
+    }
+}

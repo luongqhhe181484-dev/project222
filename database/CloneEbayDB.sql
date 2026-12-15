@@ -37,7 +37,7 @@ CREATE TABLE [Category] (
 
 CREATE TABLE [Product] (
     [id] INT IDENTITY(1,1) PRIMARY KEY,
-    [title] NVARCHAR(255),
+    [title] NVARCHAR(80),
     [description] NVARCHAR(MAX),
     [price] DECIMAL(10,2),
     [images] NVARCHAR(MAX),
@@ -399,3 +399,7 @@ GO
 -- Không cần ALTER vì cột status đã là NVARCHAR(20), 'AwaitingPayment' = 15 ký tự fits.
 -- Thêm 'Cancelled' vào vòng đời đơn hàng
 -- Các giá trị hợp lệ: AwaitingPayment | Pending | Confirmed | Shipping | Delivered | Failed | Cancelled
+
+
+-- Sync Product.Title: giới hạn 80 ký tự (chuẩn eBay), đồng bộ với Model và ViewModel
+ALTER TABLE [Product] ALTER COLUMN [title] NVARCHAR(80);

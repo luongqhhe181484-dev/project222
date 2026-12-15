@@ -11,7 +11,7 @@ public class Product
     public int Id { get; set; }
 
     [Required(ErrorMessage = "Vui lòng nhập tên sản phẩm")]
-    [StringLength(255)]
+    [StringLength(80, ErrorMessage = "Tên sản phẩm tối đa 80 ký tự (giống giới hạn eBay)")]
     [Column("title")]
     public string? Title { get; set; }
 

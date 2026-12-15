@@ -32,6 +32,14 @@ public class ProductItemViewModel
     public string? Condition { get; set; }
     public string? ShippingType { get; set; }
     public string? ReturnPolicy { get; set; }
+    // NV2
+    public decimal? AdRate { get; set; }
+    public bool IsPromoted => AdRate.HasValue && AdRate.Value > 0;
+    // NV5
+    public bool IsEnded { get; set; }
+    public DateTime? ListingExpiresAt { get; set; }
+    // NV6
+    public int QuantitySold { get; set; }
 }
 
 // ── Shared condition/shipping/return options ──────────────────────────────────
@@ -172,6 +180,15 @@ public class ProductCreateViewModel
     [Display(Name = "Hẹn lịch đăng bán")]
     public DateTime? PublishAt { get; set; }
 
+    // --- NV2: Promoted Listings ---
+    [Range(0, 20, ErrorMessage = "Ad rate phải từ 0–20%")]
+    [Display(Name = "Tỷ lệ quảng cáo Ad rate (%)")]
+    public decimal? AdRate { get; set; }
+
+    // --- NV4: Immediate Payment (chỉ cho BuyItNow/BestOffer) ---
+    [Display(Name = "Yêu cầu thanh toán ngay")]
+    public bool RequireImmediatePayment { get; set; } = true;
+
     // Populated by service
     public List<SelectListItem> Categories { get; set; } = new();
 }
@@ -248,6 +265,15 @@ public class ProductEditViewModel
 
     [Display(Name = "Hẹn lịch đăng bán")]
     public DateTime? PublishAt { get; set; }
+
+    // --- NV2: Promoted Listings ---
+    [Range(0, 20, ErrorMessage = "Ad rate phải từ 0–20%")]
+    [Display(Name = "Tỷ lệ quảng cáo Ad rate (%)")]
+    public decimal? AdRate { get; set; }
+
+    // --- NV4: Immediate Payment ---
+    [Display(Name = "Yêu cầu thanh toán ngay")]
+    public bool RequireImmediatePayment { get; set; } = true;
 
     // Trạng thái đấu giá: hiển thị cảnh báo khóa chỉnh sửa
     public bool HasActiveBids { get; set; }

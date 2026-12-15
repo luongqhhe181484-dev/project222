@@ -153,6 +153,25 @@ public class ProductController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // ── NV5: Relist — đăng lại tin đã kết thúc ────────────────────────────
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "VerifiedSeller,Admin")]
+    public async Task<IActionResult> Relist(int id)
+    {
+        var sellerId = GetSellerId();
+        var (success, error, newId) = await _productService.RelistAsync(id, sellerId);
+
+        if (!success)
+        {
+            TempData["Error"] = error;
+            return RedirectToAction(nameof(Index), new { status = "ended" });
+        }
+
+        TempData["Success"] = "Đã đăng lại sản phẩm thành công!";
+        return RedirectToAction(nameof(Edit), new { id = newId });
+    }
+
     private int GetSellerId() =>
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

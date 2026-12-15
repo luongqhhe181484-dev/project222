@@ -103,4 +103,14 @@ IF COL_LENGTH(N'dbo.Product', N'shippingType') IS NULL
 IF COL_LENGTH(N'dbo.Product', N'shippingCost') IS NULL
     ALTER TABLE dbo.[Product] ADD [shippingCost] decimal(10,2) NULL;
 
+-- TV2: 6 eBay business features (NV2/NV4/NV5) — 2026-12-15
+IF COL_LENGTH(N'dbo.Product', N'adRate') IS NULL
+    ALTER TABLE dbo.[Product] ADD [adRate] decimal(5,2) NULL;
+IF COL_LENGTH(N'dbo.Product', N'requireImmediatePayment') IS NULL
+    ALTER TABLE dbo.[Product] ADD [requireImmediatePayment] bit NULL;
+IF COL_LENGTH(N'dbo.Product', N'listingExpiresAt') IS NULL
+    ALTER TABLE dbo.[Product] ADD [listingExpiresAt] datetime NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Product') AND name = N'IX_Product_ListingExpiresAt')
+    EXEC(N'CREATE INDEX IX_Product_ListingExpiresAt ON dbo.[Product]([listingExpiresAt]) WHERE [listingExpiresAt] IS NOT NULL');
+
 COMMIT TRANSACTION;

@@ -12,6 +12,20 @@
 <form asp-action="Create" method="post" enctype="multipart/form-data" id="createProductForm">
     @Html.AntiForgeryToken()
 
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.Values.Any(v => v.Errors.Count > 0))
+    {
+        <div class="alert alert-danger border-0 mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>Vi phạm chính sách nội dung:</strong>
+            <ul class="mb-0 mt-1">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }
+            </ul>
+        </div>
+    }
+
     <div class="row g-4">
         <!-- CỘT TRÁI: form chính -->
         <div class="col-lg-8">
@@ -274,6 +288,66 @@
                 </div>
             </div>
 
+            <!-- 7. NV2: Promoted Listings -->
+            <div class="card shadow-sm border-0 mb-3" id="promotedCard">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small">
+                        <i class="bi bi-graph-up-arrow text-warning me-2"></i>Quảng cáo sản phẩm
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-1">Promoted Listings</span>
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label asp-for="AdRate" class="form-label fw-semibold">
+                                Tỷ lệ Ad rate (%)
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="AdRate" id="adRateInput" class="form-control" type="number"
+                                       min="0" max="20" step="0.5" placeholder="0" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <span asp-validation-for="AdRate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-7">
+                            <div id="adRateHint" class="alert alert-warning border-0 py-2 small mb-0 d-none">
+                                <i class="bi bi-megaphone me-1"></i>
+                                Sản phẩm sẽ được hiển thị ưu tiên.
+                                Phí chỉ tính khi có đơn hàng thành công qua quảng cáo.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">
+                        Để <strong>0</strong> = không quảng cáo. eBay gợi ý thường từ 2–5% tùy ngành hàng.
+                        Tối đa 20%.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. NV4: Immediate Payment (chỉ hiện cho BuyItNow/BestOffer) -->
+            <div class="card shadow-sm border-0 mb-3" id="immediatePaymentCard">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small">
+                        <i class="bi bi-credit-card text-primary me-2"></i>Thanh toán
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" asp-for="RequireImmediatePayment"
+                               id="requireImmediatePaymentCheck" />
+                        <label class="form-check-label fw-semibold" for="requireImmediatePaymentCheck">
+                            Yêu cầu thanh toán ngay (Require Immediate Payment)
+                        </label>
+                    </div>
+                    <div class="form-text">
+                        <strong>Bật:</strong> Khách phải trả tiền ngay thì đơn mới xác nhận.<br />
+                        <strong>Tắt:</strong> Khách mua xong chưa trả ngay → đơn vào trạng thái
+                        <span class="badge bg-warning text-dark">Chờ thanh toán (Awaiting Payment)</span>,
+                        seller theo dõi và nhắc thanh toán.
+                    </div>
+                </div>
+            </div>
+
             <!-- Submit -->
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary" id="submitBtn">
@@ -383,6 +457,21 @@ document.getElementById('enableSchedule').addEventListener('change', function ()
     document.getElementById('schedulePanel').classList.toggle('d-none', !this.checked);
     if (!this.checked) document.querySelector('input[name="PublishAt"]').value = '';
 });
+
+// ── NV2: AdRate hint ─────────────────────────────────────────────────────────
+document.getElementById('adRateInput').addEventListener('input', function () {
+    const hint = document.getElementById('adRateHint');
+    hint.classList.toggle('d-none', !this.value || parseFloat(this.value) <= 0);
+});
+
+// ── NV4: Ẩn ImmediatePayment khi chọn Auction ────────────────────────────────
+function updatePaymentCard() {
+    const type = document.querySelector('input[name="ListingType"]:checked')?.value || 'BuyItNow';
+    const card = document.getElementById('immediatePaymentCard');
+    if (card) card.classList.toggle('d-none', type === 'Auction');
+}
+document.querySelectorAll('input[name="ListingType"]').forEach(r => r.addEventListener('change', updatePaymentCard));
+updatePaymentCard();
 
 // ── Disable submit khi gửi ───────────────────────────────────────────────────
 document.getElementById('createProductForm').addEventListener('submit', function () {

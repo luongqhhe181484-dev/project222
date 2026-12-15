@@ -106,11 +106,42 @@ public class Product
     [Column("publishAt", TypeName = "datetime")]
     public DateTime? PublishAt { get; set; }
 
+    // ── NV2: Promoted Listings ────────────────────────────────────────────────
+    /// <summary>
+    /// Tỷ lệ quảng cáo Ad rate (%) — 0 = không quảng cáo, 1–20 = promoted listing
+    /// </summary>
+    [Column("adRate", TypeName = "decimal(5,2)")]
+    public decimal? AdRate { get; set; }
+
+    // ── NV4: Immediate Payment ────────────────────────────────────────────────
+    /// <summary>
+    /// Bắt buộc thanh toán ngay khi mua (Buy It Now).
+    /// false → đơn vào AwaitingPayment thay vì Pending.
+    /// </summary>
+    [Column("requireImmediatePayment")]
+    public bool? RequireImmediatePayment { get; set; }
+
+    // ── NV5: Good 'Til Canceled / Listing Expiry ─────────────────────────────
+    /// <summary>
+    /// Ngày hết hạn tin đăng BuyItNow/BestOffer (tự gia hạn 30 ngày khi còn hàng).
+    /// null = tin cũ trước feature này (không hết hạn).
+    /// </summary>
+    [Column("listingExpiresAt", TypeName = "datetime")]
+    public DateTime? ListingExpiresAt { get; set; }
+
     [NotMapped]
     public bool IsHidden => !string.IsNullOrEmpty(Title) && Title.StartsWith("[ẨN] ");
 
     [NotMapped]
     public bool IsScheduled => PublishAt.HasValue && PublishAt.Value > DateTime.UtcNow;
+
+    /// <summary>
+    /// Tin đã kết thúc: đấu giá quá giờ, hoặc BuyItNow hết hạn GoodTilCanceled
+    /// </summary>
+    [NotMapped]
+    public bool IsEnded =>
+        (IsAuction == true  && AuctionEndTime.HasValue   && AuctionEndTime.Value   < DateTime.UtcNow)
+     || (IsAuction != true  && ListingExpiresAt.HasValue && ListingExpiresAt.Value < DateTime.UtcNow);
 
     /// <summary>
     /// Loại tin đăng: BuyItNow | Auction | BestOffer

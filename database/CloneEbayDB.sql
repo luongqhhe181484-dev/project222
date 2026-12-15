@@ -363,3 +363,39 @@ BEGIN
     ALTER TABLE [Product] ADD [shippingCost] DECIMAL(10,2) NULL;
 END
 GO
+
+-- ============================================================
+-- Migration: 6 eBay Business Logic (NV1-NV6) — TV2 taido12358
+-- Added: 2026-12-15
+-- ============================================================
+
+-- NV2: Promoted Listings — tỷ lệ Ad rate (0–20%)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'adRate')
+BEGIN
+    ALTER TABLE [Product] ADD [adRate] DECIMAL(5,2) NULL;
+END
+GO
+
+-- NV4: Require Immediate Payment — bắt buộc thanh toán ngay
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'requireImmediatePayment')
+BEGIN
+    ALTER TABLE [Product] ADD [requireImmediatePayment] BIT NULL;
+END
+GO
+
+-- NV5: Listing Expiry — Good 'Til Canceled BuyItNow (tự gia hạn 30 ngày khi còn hàng)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Product') AND name = 'listingExpiresAt')
+BEGIN
+    ALTER TABLE [Product] ADD [listingExpiresAt] DATETIME NULL;
+END
+GO
+
+-- NV5: Index hỗ trợ query Ended listings + auto-renew nhanh
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Product_ListingExpiresAt')
+    CREATE INDEX IX_Product_ListingExpiresAt ON [Product]([listingExpiresAt]) WHERE [listingExpiresAt] IS NOT NULL;
+GO
+
+-- NV4: Mở rộng status cho AwaitingPayment (NVARCHAR(20) → đủ chứa 'AwaitingPayment' = 15 ký tự)
+-- Không cần ALTER vì cột status đã là NVARCHAR(20), 'AwaitingPayment' = 15 ký tự fits.
+-- Thêm 'Cancelled' vào vòng đời đơn hàng
+-- Các giá trị hợp lệ: AwaitingPayment | Pending | Confirmed | Shipping | Delivered | Failed | Cancelled

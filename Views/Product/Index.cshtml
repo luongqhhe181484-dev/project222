@@ -31,6 +31,8 @@
            class="btn @(Model.StatusFilter == "active" ? "btn-success" : "btn-outline-success")">Đang bán</a>
         <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="hidden"
            class="btn @(Model.StatusFilter == "hidden" ? "btn-secondary" : "btn-outline-secondary")">Tạm ẩn</a>
+        <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="ended"
+           class="btn @(Model.StatusFilter == "ended" ? "btn-danger" : "btn-outline-danger")">Đã kết thúc</a>
     </div>
 </div>
 
@@ -61,8 +63,9 @@
                         <th>Hình thức</th>
                         <th class="text-end">Giá</th>
                         <th class="text-center">Tồn kho</th>
+                        <th class="text-center">Đã bán</th>
                         <th class="text-center">Trạng thái</th>
-                        <th class="text-center" style="width:140px">Thao tác</th>
+                        <th class="text-center" style="width:160px">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -89,6 +92,12 @@
                                 @if (!string.IsNullOrEmpty(p.CategoryName))
                                 {
                                     <div class="small text-muted">@p.CategoryName</div>
+                                }
+                                @if (p.IsPromoted)
+                                {
+                                    <span class="badge bg-warning text-dark" style="font-size:10px">
+                                        <i class="bi bi-graph-up-arrow me-1"></i>Promoted @p.AdRate?.ToString("0.##")%
+                                    </span>
                                 }
                             </td>
                             <td class="text-center">
@@ -170,7 +179,23 @@
                                 }
                             </td>
                             <td class="text-center">
-                                @if (p.IsScheduled)
+                                @if (p.QuantitySold > 0)
+                                {
+                                    <span class="small text-muted">@p.QuantitySold đã bán</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (p.IsEnded)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                        <i class="bi bi-clock-history me-1"></i>Đã kết thúc
+                                    </span>
+                                }
+                                else if (p.IsScheduled)
                                 {
                                     <span class="badge bg-info-subtle text-info border border-info-subtle">
                                         <i class="bi bi-clock me-1"></i>Hẹn lịch
@@ -187,19 +212,32 @@
                             </td>
                             <td class="text-center">
                                 <div class="d-flex gap-1 justify-content-center">
-                                    <a asp-action="Edit" asp-route-id="@p.Id"
-                                       class="btn btn-sm btn-outline-primary" title="Sửa sản phẩm">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
+                                    @if (p.IsEnded)
+                                    {
+                                        <!-- NV5: Relist button cho tin đã kết thúc -->
+                                        <form asp-action="Relist" asp-route-id="@p.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-warning" title="Đăng lại tin">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Relist
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@p.Id"
+                                           class="btn btn-sm btn-outline-primary" title="Sửa sản phẩm">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
 
-                                    <form asp-action="ToggleHide" asp-route-id="@p.Id" method="post" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit"
-                                                class="btn btn-sm @(p.IsHidden ? "btn-outline-success" : "btn-outline-secondary")"
-                                                title="@(p.IsHidden ? "Hiện lại" : "Tạm ẩn")">
-                                            <i class="bi @(p.IsHidden ? "bi-eye" : "bi-eye-slash")"></i>
-                                        </button>
-                                    </form>
+                                        <form asp-action="ToggleHide" asp-route-id="@p.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="btn btn-sm @(p.IsHidden ? "btn-outline-success" : "btn-outline-secondary")"
+                                                    title="@(p.IsHidden ? "Hiện lại" : "Tạm ẩn")">
+                                                <i class="bi @(p.IsHidden ? "bi-eye" : "bi-eye-slash")"></i>
+                                            </button>
+                                        </form>
+                                    }
 
                                     <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline delete-form">
                                         @Html.AntiForgeryToken()

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SellerPlatform.Models;
@@ -11,6 +12,18 @@ public class ProductService
     private const long MaxImageBytes = 5 * 1024 * 1024;
     private static readonly string[] AllowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     private static readonly int[] ValidAuctionDays = [1, 3, 5, 7, 10];
+
+    // ── NV1: Anti-Off-eBay Policy — regex chặn liên hệ ngoài sàn ─────────────
+    private static readonly (Regex Pattern, string Label)[] OffEbayPatterns =
+    [
+        (new Regex(@"\b0[3-9]\d{8}\b"),                                                              "số điện thoại"),
+        (new Regex(@"\b(\+84|84)[3-9]\d{8}\b"),                                                      "số điện thoại"),
+        (new Regex(@"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", RegexOptions.IgnoreCase),   "địa chỉ email"),
+        (new Regex(@"https?://|www\.",               RegexOptions.IgnoreCase),                        "đường link URL"),
+        (new Regex(@"\b(facebook|zalo|instagram|tiktok|telegram|youtube|viber|twitter)\b",
+                   RegexOptions.IgnoreCase),                                                          "tên mạng xã hội"),
+        (new Regex(@"(?<![a-zA-Z0-9._%+\-])@[a-zA-Z0-9_]{3,}"),                                     "@username"),
+    ];
 
     private readonly CloneEbayDbContext _db;
     private readonly IWebHostEnvironment _env;
@@ -28,7 +41,9 @@ public class ProductService
     {
         await AutoPublishScheduledAsync(sellerId);
         await AutoHideOutOfStockAsync(sellerId);
+        await AutoRenewGoodTilCanceledAsync(sellerId);  // NV5
 
+        var now = DateTime.UtcNow;
         var query = _db.Products
             .Include(p => p.Category)
             .Include(p => p.Inventories)
@@ -41,7 +56,14 @@ public class ProductService
         if (statusFilter == "hidden")
             query = query.Where(p => p.Title != null && p.Title.StartsWith("[ẨN] "));
         else if (statusFilter == "active")
-            query = query.Where(p => p.Title == null || !p.Title.StartsWith("[ẨN] "));
+            query = query.Where(p =>
+                (p.Title == null || !p.Title.StartsWith("[ẨN] "))
+                && !(p.IsAuction == true  && p.AuctionEndTime != null   && p.AuctionEndTime   < now)
+                && !(p.IsAuction != true  && p.ListingExpiresAt != null && p.ListingExpiresAt < now));
+        else if (statusFilter == "ended")   // NV5: Ended listings
+            query = query.Where(p =>
+                (p.IsAuction == true  && p.AuctionEndTime != null   && p.AuctionEndTime   < now)
+             || (p.IsAuction != true  && p.ListingExpiresAt != null && p.ListingExpiresAt < now));
 
         var total = await query.CountAsync();
         var products = await query
@@ -51,11 +73,19 @@ public class ProductService
             .ToListAsync();
 
         var productIds = products.Select(p => p.Id).ToList();
+
         var pendingOfferCounts = await _db.BestOffers
             .Where(o => o.ProductId != null && productIds.Contains(o.ProductId.Value) && o.Status == "Pending")
             .GroupBy(o => o.ProductId!.Value)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+        // NV6: Số lượng đã bán (social proof "X đã bán")
+        var quantitySoldMap = await _db.OrderItems
+            .Where(oi => oi.ProductId != null && productIds.Contains(oi.ProductId.Value))
+            .GroupBy(oi => oi.ProductId!.Value)
+            .Select(g => new { g.Key, Total = g.Sum(x => x.Quantity ?? 0) })
+            .ToDictionaryAsync(x => x.Key, x => x.Total);
 
         return new ProductListViewModel
         {
@@ -76,7 +106,11 @@ public class ProductService
                 AuctionEndTime     = p.AuctionEndTime,
                 Condition          = p.Condition,
                 ShippingType       = p.ShippingType,
-                ReturnPolicy       = p.ReturnPolicy
+                ReturnPolicy       = p.ReturnPolicy,
+                AdRate             = p.AdRate,                    // NV2
+                IsEnded            = p.IsEnded,                   // NV5
+                ListingExpiresAt   = p.ListingExpiresAt,          // NV5
+                QuantitySold       = quantitySoldMap.GetValueOrDefault(p.Id), // NV6
             }).ToList(),
             Page       = page,
             TotalPages = (int)Math.Ceiling(total / (double)PageSize),
@@ -84,6 +118,35 @@ public class ProductService
             SearchTerm   = search,
             StatusFilter = statusFilter
         };
+    }
+
+    // ── NV5: Good 'Til Canceled — tự gia hạn 30 ngày khi còn hàng ────────────
+    private async Task AutoRenewGoodTilCanceledAsync(int sellerId)
+    {
+        var now = DateTime.UtcNow;
+        var expired = await _db.Products
+            .Include(p => p.Inventories)
+            .Where(p => p.SellerId == sellerId
+                     && p.IsAuction != true
+                     && p.ListingExpiresAt.HasValue
+                     && p.ListingExpiresAt.Value < now
+                     && p.Title != null
+                     && !p.Title.StartsWith("[ẨN] "))
+            .ToListAsync();
+
+        bool changed = false;
+        foreach (var p in expired)
+        {
+            int stock = p.Inventories.Sum(i => i.Quantity ?? 0);
+            if (stock > 0)
+            {
+                p.ListingExpiresAt = now.AddDays(30);
+                changed = true;
+            }
+            // stock == 0 → item đã bị ẩn bởi AutoHideOutOfStockAsync → không renew
+        }
+
+        if (changed) await _db.SaveChangesAsync();
     }
 
     // ── Out-of-Stock Control: tự động ẩn khi hết hàng (eBay feature) ─────────
@@ -133,6 +196,10 @@ public class ProductService
     // ── Tạo sản phẩm mới ──────────────────────────────────────────────────────
     public async Task<(bool success, string? error)> CreateAsync(int sellerId, ProductCreateViewModel vm)
     {
+        // NV1: Anti-Off-eBay Policy — chặn thông tin liên hệ ngoài sàn
+        var policyError = CheckContentPolicy(vm.Title, vm.Description);
+        if (policyError != null) return (false, policyError);
+
         // Validate eBay-specific business rules
         var validationError = ValidateListingRules(vm.ListingType, vm.Price, vm.StartPrice,
             vm.ReservePrice, vm.AuctionDurationDays, vm.MinOfferPercent, vm.AutoAcceptPercent,
@@ -149,41 +216,44 @@ public class ProductService
 
         bool isAuction   = vm.ListingType == "Auction";
         bool isBestOffer = vm.ListingType == "BestOffer";
+        var  now         = DateTime.UtcNow;
 
         string title = vm.Title.Trim();
         DateTime? publishAt = null;
-        if (vm.PublishAt.HasValue && vm.PublishAt.Value > DateTime.UtcNow)
+        if (vm.PublishAt.HasValue && vm.PublishAt.Value > now)
         {
             title     = "[ẨN] " + title;
             publishAt = vm.PublishAt;
         }
 
-        // Auction: tính AuctionEndTime từ AuctionDurationDays
-        DateTime? auctionEndTime = isAuction
-            ? DateTime.UtcNow.AddDays(vm.AuctionDurationDays)
-            : null;
+        DateTime? auctionEndTime  = isAuction ? now.AddDays(vm.AuctionDurationDays) : null;
+        // NV5: Good 'Til Canceled — BuyItNow/BestOffer hết hạn sau 30 ngày, tự gia hạn khi còn hàng
+        DateTime? listingExpiresAt = isAuction ? null : now.AddDays(30);
 
         var product = new Product
         {
-            Title             = title,
-            Description       = vm.Description?.Trim(),
-            Price             = isAuction ? null : vm.Price,
-            CategoryId        = vm.CategoryId,
-            SellerId          = sellerId,
-            Condition         = vm.Condition,
-            IsAuction         = isAuction,
-            AuctionEndTime    = auctionEndTime,
-            AuctionDurationDays = isAuction ? vm.AuctionDurationDays : null,
-            StartPrice        = isAuction ? vm.StartPrice : null,
-            ReservePrice      = isAuction ? vm.ReservePrice : null,
-            AllowBestOffer    = isBestOffer,
-            MinOfferPercent   = isBestOffer ? vm.MinOfferPercent : null,
-            AutoAcceptPercent = isBestOffer ? vm.AutoAcceptPercent : null,
-            ShippingType      = vm.ShippingType,
-            ShippingCost      = vm.ShippingType == "FlatRate" ? vm.ShippingCost : null,
-            ReturnPolicy      = vm.ReturnPolicy,
-            PublishAt         = publishAt,
-            Images            = imagePaths.Any() ? string.Join(";", imagePaths) : null
+            Title                   = title,
+            Description             = vm.Description?.Trim(),
+            Price                   = isAuction ? null : vm.Price,
+            CategoryId              = vm.CategoryId,
+            SellerId                = sellerId,
+            Condition               = vm.Condition,
+            IsAuction               = isAuction,
+            AuctionEndTime          = auctionEndTime,
+            AuctionDurationDays     = isAuction ? vm.AuctionDurationDays : null,
+            StartPrice              = isAuction ? vm.StartPrice : null,
+            ReservePrice            = isAuction ? vm.ReservePrice : null,
+            AllowBestOffer          = isBestOffer,
+            MinOfferPercent         = isBestOffer ? vm.MinOfferPercent : null,
+            AutoAcceptPercent       = isBestOffer ? vm.AutoAcceptPercent : null,
+            ShippingType            = vm.ShippingType,
+            ShippingCost            = vm.ShippingType == "FlatRate" ? vm.ShippingCost : null,
+            ReturnPolicy            = vm.ReturnPolicy,
+            PublishAt               = publishAt,
+            Images                  = imagePaths.Any() ? string.Join(";", imagePaths) : null,
+            AdRate                  = vm.AdRate.HasValue && vm.AdRate.Value > 0 ? vm.AdRate : null, // NV2
+            RequireImmediatePayment = isAuction ? null : vm.RequireImmediatePayment,                // NV4
+            ListingExpiresAt        = listingExpiresAt,                                             // NV5
         };
 
         _db.Products.Add(product);
@@ -226,41 +296,46 @@ public class ProductService
 
         if (p == null) return null;
 
-        var activeBids   = p.Bids.Where(b => b.BidTime >= p.AuctionEndTime.GetValueOrDefault(DateTime.MinValue) == false).ToList();
-        var bidCount     = p.IsAuction == true ? p.Bids.Count : 0;
+        var bidCount = p.IsAuction == true ? p.Bids.Count : 0;
         var currentStock = p.Inventories.Sum(i => i.Quantity ?? 0);
 
         return new ProductEditViewModel
         {
-            Id                = p.Id,
-            Title             = p.IsHidden ? p.Title!.Substring(5) : (p.Title ?? string.Empty),
-            Condition         = p.Condition ?? "New",
-            Description       = p.Description,
-            Price             = p.Price ?? 0,
-            CategoryId        = p.CategoryId,
-            ListingType       = p.ListingType,
-            StartPrice        = p.StartPrice,
-            ReservePrice      = p.ReservePrice,
-            AuctionDurationDays = p.AuctionDurationDays ?? 7,
-            AllowBestOffer    = p.AllowBestOffer ?? false,
-            MinOfferPercent   = p.MinOfferPercent,
-            AutoAcceptPercent = p.AutoAcceptPercent,
-            ShippingType      = p.ShippingType ?? "FreeShipping",
-            ShippingCost      = p.ShippingCost,
-            ReturnPolicy      = p.ReturnPolicy ?? "Returns30Days",
-            PublishAt         = p.IsScheduled ? p.PublishAt : null,
-            ExistingImageUrls = ParseImages(p.Images),
-            Quantity          = currentStock > 0 ? currentStock : 1,
-            HasActiveBids     = bidCount > 0,
-            ActiveBidCount    = bidCount,
-            CurrentHighBid    = bidCount > 0 ? p.Bids.Max(b => b.Amount) : null,
-            Categories        = await LoadCategoriesAsync()
+            Id                      = p.Id,
+            Title                   = p.IsHidden ? p.Title!.Substring(5) : (p.Title ?? string.Empty),
+            Condition               = p.Condition ?? "New",
+            Description             = p.Description,
+            Price                   = p.Price ?? 0,
+            CategoryId              = p.CategoryId,
+            ListingType             = p.ListingType,
+            StartPrice              = p.StartPrice,
+            ReservePrice            = p.ReservePrice,
+            AuctionDurationDays     = p.AuctionDurationDays ?? 7,
+            AllowBestOffer          = p.AllowBestOffer ?? false,
+            MinOfferPercent         = p.MinOfferPercent,
+            AutoAcceptPercent       = p.AutoAcceptPercent,
+            ShippingType            = p.ShippingType ?? "FreeShipping",
+            ShippingCost            = p.ShippingCost,
+            ReturnPolicy            = p.ReturnPolicy ?? "Returns30Days",
+            PublishAt               = p.IsScheduled ? p.PublishAt : null,
+            ExistingImageUrls       = ParseImages(p.Images),
+            Quantity                = currentStock > 0 ? currentStock : 1,
+            HasActiveBids           = bidCount > 0,
+            ActiveBidCount          = bidCount,
+            CurrentHighBid          = bidCount > 0 ? p.Bids.Max(b => b.Amount) : null,
+            AdRate                  = p.AdRate,                                        // NV2
+            RequireImmediatePayment = p.RequireImmediatePayment ?? true,               // NV4
+            Categories              = await LoadCategoriesAsync()
         };
     }
 
     // ── Cập nhật sản phẩm ─────────────────────────────────────────────────────
     public async Task<(bool success, string? error)> UpdateAsync(int productId, int sellerId, ProductEditViewModel vm)
     {
+        // NV1: Anti-Off-eBay Policy
+        var policyError = CheckContentPolicy(vm.Title, vm.Description);
+        if (policyError != null) return (false, policyError);
+
         var product = await _db.Products
             .Include(p => p.Bids)
             .Include(p => p.Inventories)
@@ -315,14 +390,16 @@ public class ProductService
         }
 
         // Luôn được cập nhật (kể cả khi có bid)
-        product.Title        = newTitle;
-        product.Description  = vm.Description?.Trim();
-        product.CategoryId   = vm.CategoryId;
-        product.Condition    = vm.Condition;
-        product.ShippingType = vm.ShippingType;
-        product.ShippingCost = vm.ShippingType == "FlatRate" ? vm.ShippingCost : null;
-        product.ReturnPolicy = vm.ReturnPolicy;
-        product.PublishAt    = vm.PublishAt.HasValue && vm.PublishAt.Value > DateTime.UtcNow ? vm.PublishAt : null;
+        product.Title                   = newTitle;
+        product.Description             = vm.Description?.Trim();
+        product.CategoryId              = vm.CategoryId;
+        product.Condition               = vm.Condition;
+        product.ShippingType            = vm.ShippingType;
+        product.ShippingCost            = vm.ShippingType == "FlatRate" ? vm.ShippingCost : null;
+        product.ReturnPolicy            = vm.ReturnPolicy;
+        product.PublishAt               = vm.PublishAt.HasValue && vm.PublishAt.Value > DateTime.UtcNow ? vm.PublishAt : null;
+        product.AdRate                  = vm.AdRate.HasValue && vm.AdRate.Value > 0 ? vm.AdRate : null; // NV2
+        product.RequireImmediatePayment = product.IsAuction == true ? null : vm.RequireImmediatePayment; // NV4
 
         // Cập nhật ảnh
         if (vm.Images != null && vm.Images.Count > 0)
@@ -427,6 +504,81 @@ public class ProductService
             _logger.LogError(ex, "[Seller={SellerId}] Lỗi khi xóa sản phẩm {Id}: {Message}", sellerId, productId, ex.Message);
             return (false, "Đã xảy ra lỗi khi xóa. Vui lòng thử lại.");
         }
+    }
+
+    // ── NV1: Anti-Off-eBay Policy ─────────────────────────────────────────────
+    private static string? CheckContentPolicy(string title, string? description)
+    {
+        var combined = title + " " + (description ?? string.Empty);
+        foreach (var (pattern, label) in OffEbayPatterns)
+        {
+            if (pattern.IsMatch(combined))
+                return $"Tiêu đề/mô tả không được chứa {label}. eBay cấm đưa thông tin liên hệ ngoài sàn (Anti-Off-eBay Policy).";
+        }
+        return null;
+    }
+
+    // ── NV5: Relist — đăng lại tin đã kết thúc ───────────────────────────────
+    public async Task<(bool success, string? error, int newProductId)> RelistAsync(int productId, int sellerId)
+    {
+        var old = await _db.Products
+            .Include(p => p.Inventories)
+            .FirstOrDefaultAsync(p => p.Id == productId && p.SellerId == sellerId);
+
+        if (old == null) return (false, "Sản phẩm không tồn tại.", 0);
+        if (!old.IsEnded) return (false, "Tin đăng chưa kết thúc, không cần đăng lại.", 0);
+
+        bool isAuction = old.IsAuction == true;
+        var  now       = DateTime.UtcNow;
+
+        string cleanTitle = old.IsHidden ? old.Title!.Substring(5) : (old.Title ?? "(Chưa đặt tên)");
+
+        var newProduct = new Product
+        {
+            Title                   = cleanTitle,
+            Description             = old.Description,
+            Price                   = old.Price,
+            Images                  = old.Images,
+            CategoryId              = old.CategoryId,
+            SellerId                = sellerId,
+            Condition               = old.Condition,
+            IsAuction               = isAuction,
+            AuctionEndTime          = isAuction ? now.AddDays(old.AuctionDurationDays ?? 7) : null,
+            AuctionDurationDays     = old.AuctionDurationDays,
+            StartPrice              = old.StartPrice,
+            ReservePrice            = old.ReservePrice,
+            AllowBestOffer          = old.AllowBestOffer,
+            MinOfferPercent         = old.MinOfferPercent,
+            AutoAcceptPercent       = old.AutoAcceptPercent,
+            ShippingType            = old.ShippingType,
+            ShippingCost            = old.ShippingCost,
+            ReturnPolicy            = old.ReturnPolicy,
+            AdRate                  = old.AdRate,
+            RequireImmediatePayment = old.RequireImmediatePayment,
+            ListingExpiresAt        = isAuction ? null : now.AddDays(30),
+        };
+
+        _db.Products.Add(newProduct);
+        await _db.SaveChangesAsync();
+
+        // Sao chép tồn kho cho BuyItNow/BestOffer
+        if (!isAuction)
+        {
+            int oldStock = old.Inventories.Sum(i => i.Quantity ?? 0);
+            if (oldStock > 0)
+            {
+                _db.Inventories.Add(new Inventory
+                {
+                    ProductId   = newProduct.Id,
+                    Quantity    = oldStock,
+                    LastUpdated = now
+                });
+                await _db.SaveChangesAsync();
+            }
+        }
+
+        _logger.LogInformation("[Seller={SellerId}] Relist sản phẩm Id={OldId} → NewId={NewId}", sellerId, productId, newProduct.Id);
+        return (true, null, newProduct.Id);
     }
 
     // ── eBay Business Rule Validation ─────────────────────────────────────────

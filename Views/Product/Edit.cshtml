@@ -285,6 +285,57 @@
                 </div>
             </div>
 
+            <!-- 6. NV2: Promoted Listings -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small">
+                        <i class="bi bi-graph-up-arrow text-warning me-2"></i>Quảng cáo sản phẩm
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-1">Promoted Listings</span>
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label asp-for="AdRate" class="form-label fw-semibold">Tỷ lệ Ad rate (%)</label>
+                            <div class="input-group">
+                                <input asp-for="AdRate" id="adRateInput" class="form-control" type="number"
+                                       min="0" max="20" step="0.5" placeholder="0" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <span asp-validation-for="AdRate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-7">
+                            <div id="adRateHint" class="alert alert-warning border-0 py-2 small mb-0 @(Model.AdRate.HasValue && Model.AdRate > 0 ? "" : "d-none")">
+                                <i class="bi bi-megaphone me-1"></i>Sản phẩm sẽ được hiển thị ưu tiên. Phí tính khi có đơn hàng thành công.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">Để <strong>0</strong> = không quảng cáo. Tối đa 20%.</div>
+                </div>
+            </div>
+
+            <!-- 7. NV4: Immediate Payment -->
+            <div class="card shadow-sm border-0 mb-3" id="immediatePaymentCard"
+                 style="@(Model.ListingType == "Auction" ? "display:none" : "")">
+                <div class="card-header bg-white border-bottom py-2">
+                    <span class="fw-semibold small"><i class="bi bi-credit-card text-primary me-2"></i>Thanh toán</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" asp-for="RequireImmediatePayment"
+                               id="requireImmediatePaymentCheck" />
+                        <label class="form-check-label fw-semibold" for="requireImmediatePaymentCheck">
+                            Yêu cầu thanh toán ngay (Require Immediate Payment)
+                        </label>
+                    </div>
+                    <div class="form-text">
+                        <strong>Bật:</strong> Khách phải trả ngay thì đơn mới xác nhận.<br />
+                        <strong>Tắt:</strong> Đơn vào trạng thái
+                        <span class="badge bg-warning text-dark">Chờ thanh toán (Awaiting Payment)</span>.
+                    </div>
+                </div>
+            </div>
+
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary" id="submitBtn">
                     <i class="bi bi-check-lg me-1"></i>Lưu thay đổi
@@ -374,6 +425,20 @@ function updateShippingUI() {
     if (costGroup) costGroup.style.display = type === 'FlatRate' ? '' : 'none';
 }
 document.getElementById('shippingTypeSelect')?.addEventListener('change', updateShippingUI);
+
+// ── NV2: AdRate hint ─────────────────────────────────────────────────────────
+document.getElementById('adRateInput')?.addEventListener('input', function () {
+    const hint = document.getElementById('adRateHint');
+    if (hint) hint.classList.toggle('d-none', !this.value || parseFloat(this.value) <= 0);
+});
+
+// ── NV4: Ẩn ImmediatePayment khi chọn Auction ────────────────────────────────
+function updatePaymentCard() {
+    const type = document.querySelector('input[name="ListingType"]:checked')?.value || 'BuyItNow';
+    const card = document.getElementById('immediatePaymentCard');
+    if (card) card.style.display = type === 'Auction' ? 'none' : '';
+}
+document.querySelectorAll('input[name="ListingType"]').forEach(r => r.addEventListener('change', updatePaymentCard));
 
 // ── Disable submit ─────────────────────────────────────────────────────────────
 document.getElementById('editProductForm')?.addEventListener('submit', function () {

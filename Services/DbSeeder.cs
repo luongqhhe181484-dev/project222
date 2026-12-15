@@ -226,6 +226,56 @@ BEGIN
         [bankSwiftCode] VARCHAR(11) NOT NULL,
         [verifiedAt] DATETIME DEFAULT GETDATE()
     );
+END
+
+-- Tự động bổ sung các cột mới của Bid, Product và bảng BestOffer (TV2)
+IF COL_LENGTH('dbo.Bid', 'maxAmount') IS NULL
+    ALTER TABLE dbo.[Bid] ADD [maxAmount] DECIMAL(10, 2) NULL;
+
+IF COL_LENGTH('dbo.Product', 'startPrice') IS NULL
+    ALTER TABLE dbo.[Product] ADD [startPrice] DECIMAL(10, 2) NULL;
+IF COL_LENGTH('dbo.Product', 'reservePrice') IS NULL
+    ALTER TABLE dbo.[Product] ADD [reservePrice] DECIMAL(10, 2) NULL;
+IF COL_LENGTH('dbo.Product', 'allowBestOffer') IS NULL
+    ALTER TABLE dbo.[Product] ADD [allowBestOffer] BIT NULL;
+IF COL_LENGTH('dbo.Product', 'minOfferPercent') IS NULL
+    ALTER TABLE dbo.[Product] ADD [minOfferPercent] INT NULL;
+IF COL_LENGTH('dbo.Product', 'condition') IS NULL
+    ALTER TABLE dbo.[Product] ADD [condition] NVARCHAR(50) NULL;
+IF COL_LENGTH('dbo.Product', 'auctionDurationDays') IS NULL
+    ALTER TABLE dbo.[Product] ADD [auctionDurationDays] INT NULL;
+IF COL_LENGTH('dbo.Product', 'autoAcceptPercent') IS NULL
+    ALTER TABLE dbo.[Product] ADD [autoAcceptPercent] INT NULL;
+IF COL_LENGTH('dbo.Product', 'returnPolicy') IS NULL
+    ALTER TABLE dbo.[Product] ADD [returnPolicy] NVARCHAR(50) NULL;
+IF COL_LENGTH('dbo.Product', 'shippingType') IS NULL
+    ALTER TABLE dbo.[Product] ADD [shippingType] NVARCHAR(50) NULL;
+IF COL_LENGTH('dbo.Product', 'shippingCost') IS NULL
+    ALTER TABLE dbo.[Product] ADD [shippingCost] DECIMAL(10, 2) NULL;
+IF COL_LENGTH('dbo.Product', 'publishAt') IS NULL
+    ALTER TABLE dbo.[Product] ADD [publishAt] DATETIME NULL;
+IF COL_LENGTH('dbo.Product', 'adRate') IS NULL
+    ALTER TABLE dbo.[Product] ADD [adRate] DECIMAL(5, 2) NULL;
+IF COL_LENGTH('dbo.Product', 'requireImmediatePayment') IS NULL
+    ALTER TABLE dbo.[Product] ADD [requireImmediatePayment] BIT NULL;
+IF COL_LENGTH('dbo.Product', 'listingExpiresAt') IS NULL
+    ALTER TABLE dbo.[Product] ADD [listingExpiresAt] DATETIME NULL;
+
+IF OBJECT_ID('dbo.BestOffer', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.[BestOffer] (
+        [id] INT IDENTITY(1,1) PRIMARY KEY,
+        [productId] INT NULL FOREIGN KEY REFERENCES dbo.[Product](id),
+        [buyerId] INT NULL FOREIGN KEY REFERENCES dbo.[User](id),
+        [offerAmount] DECIMAL(10, 2) NULL,
+        [status] NVARCHAR(20) NULL DEFAULT 'Pending',
+        [counterAmount] DECIMAL(10, 2) NULL,
+        [buyerNote] NVARCHAR(500) NULL,
+        [sellerNote] NVARCHAR(500) NULL,
+        [createdAt] DATETIME NULL DEFAULT GETDATE(),
+        [expiresAt] DATETIME NULL,
+        [respondedAt] DATETIME NULL
+    );
 END";
         await db.Database.ExecuteSqlRawAsync(sql);
     }

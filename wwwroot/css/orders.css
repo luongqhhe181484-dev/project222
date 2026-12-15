@@ -4,7 +4,7 @@
 .orders .muted { color: var(--sh-text-secondary); font-weight: normal; }
 .orders .money { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .order-back { display: inline-block; margin-bottom: .75rem; }
-.order-filters { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; }
+.order-filters { display: flex; flex-direction: row; gap: 1rem; align-items: end; flex-wrap: wrap; }
 .order-filters > div { flex: 1 1 13rem; }
 .order-filters label { display: block; margin-bottom: .3rem; font-weight: 600; }
 .order-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr); gap: 1.1rem; }

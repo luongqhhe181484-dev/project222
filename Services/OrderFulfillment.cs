@@ -42,6 +42,11 @@ internal sealed class OrderFulfillment
     // thanh toán được xác nhận hoặc người mua chọn trả tiền khi nhận hàng.
     private bool IsCod => Payment?.Method?.Trim().ToLowerInvariant() is "cod" or "cashondelivery";
     private bool IsUnpaid => Payment != null && !IsPaid(Payment) && !IsCod;
+    // NV4: RequireImmediatePayment — true (default) = block fulfillment khi chưa trả tiền;
+    //      false = seller cho phép xử lý đơn trước, không block (giao hàng thu tiền sau / tin tưởng buyer).
+    //      null trên Product = chưa có feature → coi như true để an toàn.
+    private bool RequiresImmediatePayment =>
+        Items.All(i => i.Product?.RequireImmediatePayment != false);
     public string? PaymentLabel => Payment switch
     {
         null => null,
@@ -105,7 +110,7 @@ internal sealed class OrderFulfillment
         {
             if (Payment?.ReleaseStatus == "Refunded" || Payment?.Status is "Refunded" or "Cancelled" or "Failed")
                 FulfillmentBlock = "Thanh toán đã hủy, hoàn tiền hoặc thất bại.";
-            else if (IsUnpaid)
+            else if (IsUnpaid && RequiresImmediatePayment)
                 FulfillmentBlock = "Chờ người mua thanh toán trước khi xử lý đơn.";
             else if (ViaCenter && (Pickup || !ValidAddress))
                 FulfillmentBlock = "Cần địa chỉ trung tâm hợp lệ cho tuyến vận chuyển này.";

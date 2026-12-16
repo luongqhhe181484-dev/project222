@@ -169,9 +169,11 @@
                             <td class="text-center">
                                 @if (p.ListingType != "Auction")
                                 {
-                                    <span class="badge @(p.StockQuantity > 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                    <a asp-controller="Inventory" asp-action="Index" asp-route-search="@p.Title"
+                                       class="badge @(p.StockQuantity > 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger") text-decoration-none"
+                                       title="Xem tồn kho sản phẩm này">
                                         @p.StockQuantity
-                                    </span>
+                                    </a>
                                 }
                                 else
                                 {
@@ -228,6 +230,14 @@
                                            class="btn btn-sm btn-outline-primary" title="Sửa sản phẩm">
                                             <i class="bi bi-pencil"></i>
                                         </a>
+
+                                        @if (p.ListingType != "Auction")
+                                        {
+                                            <a asp-controller="Inventory" asp-action="Index" asp-route-search="@p.Title"
+                                               class="btn btn-sm btn-outline-info" title="Quản lý tồn kho">
+                                                <i class="bi bi-layers"></i>
+                                            </a>
+                                        }
 
                                         <form asp-action="ToggleHide" asp-route-id="@p.Id" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()

@@ -6,6 +6,9 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h5 class="fw-semibold mb-0"><i class="bi bi-archive me-2 text-primary"></i>Tồn kho (@Model.TotalCount)</h5>
     <div class="d-flex gap-2">
+        <a asp-controller="Product" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-box-seam me-1"></i>Về Sản phẩm
+        </a>
         @if (Model.LowStockCount > 0)
         {
             <span class="badge bg-warning text-dark align-self-center">

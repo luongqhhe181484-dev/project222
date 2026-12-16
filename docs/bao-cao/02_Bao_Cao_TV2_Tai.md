@@ -30,6 +30,15 @@ Phụ trách toàn bộ module **Quản Lý Sản Phẩm** — xương sống c�
 
 ### 3.1 CRUD Sản Phẩm (Thêm / Sửa / Ẩn / Xóa)
 
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Logic nghiệp vụ (kiểm tra, lưu DB) | `Services/ProductService.cs` |
+> | Nhận request từ trình duyệt | `Controllers/ProductController.cs` |
+> | Giao diện form tạo/sửa | `Views/Product/Create.cshtml`, `Views/Product/Edit.cshtml` |
+> | Dữ liệu truyền vào form | `ViewModels/ProductViewModel.cs` |
+> | Cấu trúc bảng trong DB | `Models/Product.cs` |
+
 #### Tạo sản phẩm mới
 
 Khi seller nhấn "Đăng sản phẩm", hệ thống sẽ kiểm tra nhiều điều kiện trước khi lưu:
@@ -63,6 +72,14 @@ Tương tự, **không được xóa sản phẩm đang có đấu giá** để 
 
 #### NV1 — Chống liên lạc ngoài sàn (Anti-Off-eBay Policy)
 
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Hàm quét nội dung (`CheckContentPolicy`) | `Services/ProductService.cs` — dòng ~510 |
+> | Gọi kiểm tra khi tạo SP | `Services/ProductService.cs` → `CreateAsync()` |
+> | Gọi kiểm tra khi sửa SP | `Services/ProductService.cs` → `UpdateAsync()` |
+> | Hiển thị lỗi ra form | `Views/Product/Create.cshtml`, `Views/Product/Edit.cshtml` |
+
 **Vấn đề:** Một số seller cố tình để lại số điện thoại, email, Zalo... trong tiêu đề hoặc mô tả sản phẩm để dẫn khách ra ngoài sàn giao dịch, bỏ qua hệ thống.
 
 **Giải pháp:** Mỗi khi seller tạo hoặc sửa sản phẩm, hệ thống tự động quét nội dung để tìm:
@@ -81,6 +98,14 @@ Nếu tìm thấy bất kỳ thứ nào trong danh sách trên → báo lỗi r�
 
 #### NV2 — Quảng cáo sản phẩm (Promoted Listings)
 
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Cột `adRate` trong DB | `Models/Product.cs` |
+> | Validation `[Range(0, 20)]` | `ViewModels/ProductViewModel.cs` |
+> | Thanh trượt % trên form | `Views/Product/Create.cshtml`, `Views/Product/Edit.cshtml` |
+> | Badge "Promoted X%" trong danh sách | `Views/Product/Index.cshtml` |
+
 **Vấn đề:** Seller muốn sản phẩm của mình được ưu tiên hiển thị hơn so với các seller khác.
 
 **Giải pháp:** Seller có thể chọn "tỉ lệ quảng cáo" từ **0% đến 20%** (kéo thanh trượt). Đây là % phí quảng cáo thêm vào khi bán được hàng.
@@ -91,6 +116,14 @@ Nếu tìm thấy bất kỳ thứ nào trong danh sách trên → báo lỗi r�
 ---
 
 #### NV3 — Phương thức vận chuyển (Shipping)
+
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Cột `shippingType`, `shippingCost` trong DB | `Models/Product.cs` |
+> | Validation bắt buộc chọn | `ViewModels/ProductViewModel.cs` |
+> | Dropdown + ô nhập phí ship | `Views/Product/Create.cshtml`, `Views/Product/Edit.cshtml` |
+> | JS ẩn/hiện ô phí ship | `Views/Product/Create.cshtml` (inline script cuối file) |
 
 Seller phải chọn **một trong ba** cách giao hàng:
 
@@ -107,6 +140,14 @@ Seller phải chọn **một trong ba** cách giao hàng:
 
 #### NV4 — Yêu cầu thanh toán ngay (Immediate Payment)
 
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Cột `requireImmediatePayment` trong DB | `Models/Product.cs` |
+> | Checkbox trên form | `Views/Product/Create.cshtml`, `Views/Product/Edit.cshtml` |
+> | Truyền giá trị vào ViewModel | `ViewModels/ProductViewModel.cs` |
+> | Xử lý khi tạo đơn hàng | `Services/OrderFulfillment.cs` (tích hợp TV4) |
+
 **Vấn đề:** Một số người mua nhấn "Mua ngay" nhưng không thanh toán ngay → đơn hàng bị treo.
 
 **Giải pháp:** Seller có thể bật/tắt tùy chọn **"Yêu cầu thanh toán ngay"** trên form sản phẩm (mặc định: **bật**).
@@ -119,6 +160,16 @@ Tính năng này được tích hợp trực tiếp với module Đơn hàng (TV
 ---
 
 #### NV5 — Thời hạn tin đăng & Gia hạn tự động (Good 'Til Canceled)
+
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Cột `listingExpiresAt` trong DB | `Models/Product.cs` |
+> | Đặt ngày hết hạn khi tạo SP | `Services/ProductService.cs` → `CreateAsync()` |
+> | Hàm gia hạn tự động | `Services/ProductService.cs` → `AutoRenewGoodTilCanceledAsync()` |
+> | Hàm Relist | `Services/ProductService.cs` → `RelistAsync()` |
+> | Tab "Đã kết thúc" + nút Relist | `Views/Product/Index.cshtml` |
+> | Gọi các hàm auto khi mở trang | `Controllers/ProductController.cs` → `Index()` |
 
 **Vấn đề:** Tin đăng sản phẩm cần có ngày hết hạn, không tồn tại mãi mãi. eBay dùng chu kỳ **30 ngày**.
 
@@ -138,6 +189,13 @@ Tính năng này được tích hợp trực tiếp với module Đơn hàng (TV
 
 #### NV6 — Hiển thị số lượng đã bán (QuantitySold)
 
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Truy vấn tổng số bán từ đơn hàng | `Services/ProductService.cs` → `GetListAsync()` |
+> | Trường `QuantitySold` trong ViewModel | `ViewModels/ProductViewModel.cs` |
+> | Hiển thị "X đã bán" | `Views/Product/Index.cshtml` |
+
 **Vấn đề:** Người mua muốn biết sản phẩm có được ưa chuộng không.
 
 **Giải pháp:** Hệ thống đếm tổng số lượng đã bán của mỗi sản phẩm bằng cách tổng hợp dữ liệu từ bảng đơn hàng. Kết quả hiển thị ngay dưới tên sản phẩm: **"X đã bán"**.
@@ -147,6 +205,15 @@ Tính năng này được tích hợp trực tiếp với module Đơn hàng (TV
 ---
 
 ### 3.3 BestOffer — Cho phép thương lượng giá
+
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Logic tự động accept/decline | `Services/BestOfferService.cs` → `ProcessAutoDecisionAsync()` |
+> | Giao diện seller duyệt thủ công | `Views/BestOffer/Index.cshtml` |
+> | Nhận request accept/decline từ seller | `Controllers/BestOfferController.cs` |
+> | Cấu trúc bảng BestOffer trong DB | `Models/BestOffer.cs` |
+> | Cột `autoAcceptPercent`, `minOfferPercent` | `Models/Product.cs` |
 
 **Mô tả nghiệp vụ:** Thay vì giá cố định, seller có thể cho phép người mua **đề xuất giá** của họ. Seller có thể xử lý thủ công hoặc để hệ thống tự quyết định:
 
@@ -163,6 +230,14 @@ Tính năng này được tích hợp trực tiếp với module Đơn hàng (TV
 
 ### 3.4 Auction — Đấu giá
 
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Logic đặt giá (Proxy Bidding, chặn Shill) | `Services/AuctionService.cs` → `PlaceBidAsync()` |
+> | Nhận request đặt giá từ người mua | `Controllers/AuctionController.cs` |
+> | Cấu trúc bảng Bid trong DB | `Models/Bid.cs` |
+> | Giao diện trang đấu giá | `Views/Auction/` |
+
 **Mô tả nghiệp vụ:** Người mua cạnh tranh nhau đặt giá. Ai trả cao nhất khi hết thời gian thì mua được.
 
 **Các tính năng bảo vệ đã implement:**
@@ -177,6 +252,12 @@ Tính năng này được tích hợp trực tiếp với module Đơn hàng (TV
 ---
 
 ### 3.5 Rate Limiting — Chống spam tạo sản phẩm
+
+> **Code nằm ở đâu:**
+> | Vai trò | File |
+> |---------|------|
+> | Cấu hình policy giới hạn (5 lần/phút) | `Program.cs` |
+> | Gắn policy vào action tạo sản phẩm | `Controllers/ProductController.cs` → `Create()` |
 
 **Vấn đề:** Bot hoặc người dùng xấu có thể tạo hàng trăm sản phẩm trong vài giây để làm rác hệ thống.
 

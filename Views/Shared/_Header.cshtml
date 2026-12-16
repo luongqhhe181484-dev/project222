@@ -17,31 +17,44 @@
     };
     var avatarUrl = User.FindFirstValue("AvatarUrl");
 
-    string NavClass(string controllerName) =>
-        string.Equals(currentController, controllerName, StringComparison.OrdinalIgnoreCase)
-            ? "sh-nav-link is-active"
-            : "sh-nav-link";
+    string NavClass(string controllerName, string? actionName = null)
+    {
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+        var matchController = string.Equals(currentController, controllerName, StringComparison.OrdinalIgnoreCase);
+        if (actionName != null)
+        {
+            return matchController && string.Equals(currentAction, actionName, StringComparison.OrdinalIgnoreCase)
+                ? "sh-nav-link is-active"
+                : "sh-nav-link";
+        }
+        if (matchController && string.Equals(controllerName, "Dashboard", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(currentAction, "Reports", StringComparison.OrdinalIgnoreCase))
+        {
+            return "sh-nav-link";
+        }
+        return matchController ? "sh-nav-link is-active" : "sh-nav-link";
+    }
 }
 
 <header class="sh-header">
-    <!-- Tầng trên: Thương hiệu & Khu vực tiện ích người bán -->
+    <!-- Tầng trên: Logo MAVIO Seller Hub & Tiện ích người bán -->
     <div class="sh-header-top">
         <div class="sh-container sh-header-top-inner">
-            <a class="sh-brand" asp-controller="Dashboard" asp-action="Index" aria-label="SellerHub Seller Center">
-                <span class="sh-brand-logo" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                        <path d="M3 6h18" />
-                        <path d="M16 10a4 4 0 0 1-8 0" />
-                    </svg>
+            <a class="sh-brand sh-brand--mavio" asp-controller="Dashboard" asp-action="Index" aria-label="mavio Seller Hub">
+                <span class="mv-wordmark" aria-hidden="true">
+                    <span class="c-red">m</span><span class="c-blue">a</span><span class="c-yellow">v</span><span class="c-green">i</span><span class="c-blue">o</span>
                 </span>
-                <span class="sh-brand-text">
-                    <span class="sh-brand-title">SellerHub</span>
-                    <span class="sh-brand-subtitle">SELLER CENTER</span>
-                </span>
+                <span class="sh-hub-badge">Seller Hub</span>
             </a>
 
             <div class="sh-header-actions">
+                <a class="sh-home-pill" asp-controller="Home" asp-action="Index" title="Quay về trang mua sắm mavio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
+                    <span>Về trang mua sắm</span>
+                </a>
                 <!-- Nút thông báo -->
                 <div class="sh-dropdown" data-dropdown>
                     <button type="button"
@@ -251,7 +264,7 @@
                     <span>Đấu giá</span>
                 </a>
 
-                <a class="sh-nav-link" asp-controller="Dashboard" asp-action="Reports">
+                <a class="@NavClass("Dashboard", "Reports")" asp-controller="Dashboard" asp-action="Reports">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 3v18h18" />
                         <path d="m19 9-5 5-4-4-3 3" />

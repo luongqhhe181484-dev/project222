@@ -4,39 +4,57 @@
     ViewData["Title"] = "Quản lý Sản phẩm";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="fw-semibold mb-0">
-        <i class="bi bi-box-seam me-2 text-primary"></i>Sản phẩm (@Model.TotalCount)
-    </h5>
-    <a asp-action="Create" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-lg me-1"></i>Đăng sản phẩm
-    </a>
-</div>
-
-<!-- Thanh tìm kiếm + lọc trạng thái -->
-<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-    <form asp-action="Index" method="get" class="d-flex gap-2 flex-grow-1" style="max-width:420px">
-        <input type="hidden" name="status" value="@Model.StatusFilter" />
-        <input type="search" name="search" value="@Model.SearchTerm" class="form-control form-control-sm"
-               placeholder="Tìm theo tên sản phẩm…" />
-        <button type="submit" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-search"></i>
-        </button>
-    </form>
-
-    <div class="btn-group btn-group-sm">
-        <a asp-action="Index" asp-route-search="@Model.SearchTerm"
-           class="btn @(Model.StatusFilter == null ? "btn-primary" : "btn-outline-secondary")">Tất cả</a>
-        <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="active"
-           class="btn @(Model.StatusFilter == "active" ? "btn-success" : "btn-outline-success")">Đang bán</a>
-        <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="hidden"
-           class="btn @(Model.StatusFilter == "hidden" ? "btn-secondary" : "btn-outline-secondary")">Tạm ẩn</a>
-        <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="ended"
-           class="btn @(Model.StatusFilter == "ended" ? "btn-danger" : "btn-outline-danger")">Đã kết thúc</a>
+<!-- Header chuẩn eBay Active Listings -->
+<div class="eb-page-header">
+    <div>
+        <h1 class="eb-page-title">
+            Quản lý Sản phẩm
+            <span class="eb-count-pill">@Model.TotalCount</span>
+        </h1>
+        <p class="eb-page-subtitle">Đăng bán, chỉnh sửa giá, quản lý đấu giá / trả giá và trạng thái hiển thị theo chuẩn eBay</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Đăng sản phẩm mới
+        </a>
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
+<!-- Tabs trạng thái chuẩn eBay Seller Hub -->
+<div class="eb-tabs-bar">
+    <a asp-action="Index" asp-route-search="@Model.SearchTerm"
+       class="eb-tab-item @(Model.StatusFilter == null ? "is-active" : "")">Tất cả</a>
+    <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="active"
+       class="eb-tab-item @(Model.StatusFilter == "active" ? "is-active" : "")">Đang bán</a>
+    <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="hidden"
+       class="eb-tab-item @(Model.StatusFilter == "hidden" ? "is-active" : "")">Tạm ẩn</a>
+    <a asp-action="Index" asp-route-search="@Model.SearchTerm" asp-route-status="ended"
+       class="eb-tab-item @(Model.StatusFilter == "ended" ? "is-active" : "")">Đã kết thúc</a>
+</div>
+
+<!-- Thanh tìm kiếm chuẩn eBay -->
+<div class="card mb-3">
+    <div class="card-body py-3 px-4 d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <form asp-action="Index" method="get" class="d-flex gap-2 flex-grow-1" style="max-width:520px">
+            <input type="hidden" name="status" value="@Model.StatusFilter" />
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 text-muted">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="search" name="search" value="@Model.SearchTerm" class="form-control border-start-0"
+                       placeholder="Tìm kiếm theo tên sản phẩm…" />
+            </div>
+            <button type="submit" class="btn btn-outline-primary px-4">Tìm</button>
+        </form>
+
+        <div class="text-muted small">
+            Hiển thị <strong>@Model.Products.Count</strong> / <strong>@Model.TotalCount</strong> sản phẩm
+        </div>
+    </div>
+</div>
+
+<!-- Bảng danh sách sản phẩm chuẩn eBay -->
+<div class="card">
     <div class="card-body p-0">
         @if (!Model.Products.Any())
         {
@@ -48,210 +66,212 @@
                 }
                 else
                 {
-                    <span>Chưa có sản phẩm nào. <a asp-action="Create">Đăng sản phẩm đầu tiên</a></span>
+                    <span>Chưa có sản phẩm nào. <a asp-action="Create" class="fw-semibold text-primary">Đăng sản phẩm đầu tiên</a></span>
                 }
             </div>
         }
         else
         {
-            <table class="table table-hover table-striped align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:60px"></th>
-                        <th>Tên sản phẩm</th>
-                        <th class="text-center">Tình trạng</th>
-                        <th>Hình thức</th>
-                        <th class="text-end">Giá</th>
-                        <th class="text-center">Tồn kho</th>
-                        <th class="text-center">Đã bán</th>
-                        <th class="text-center">Trạng thái</th>
-                        <th class="text-center" style="width:160px">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var p in Model.Products)
-                    {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                         <tr>
-                            <td>
-                                @if (!string.IsNullOrEmpty(p.FirstImageUrl))
-                                {
-                                    <img src="@p.FirstImageUrl" alt="@p.Title"
-                                         class="rounded" style="width:48px;height:48px;object-fit:cover"
-                                         loading="lazy" />
-                                }
-                                else
-                                {
-                                    <div class="rounded bg-light d-flex align-items-center justify-content-center"
-                                         style="width:48px;height:48px">
-                                        <i class="bi bi-image text-muted"></i>
-                                    </div>
-                                }
-                            </td>
-                            <td>
-                                <div class="fw-semibold @(p.IsHidden ? "text-muted" : "")">@p.Title</div>
-                                @if (!string.IsNullOrEmpty(p.CategoryName))
-                                {
-                                    <div class="small text-muted">@p.CategoryName</div>
-                                }
-                                @if (p.IsPromoted)
-                                {
-                                    <span class="badge bg-warning text-dark" style="font-size:10px">
-                                        <i class="bi bi-graph-up-arrow me-1"></i>Promoted @p.AdRate?.ToString("0.##")%
-                                    </span>
-                                }
-                            </td>
-                            <td class="text-center">
-                                @{
-                                    var condClass = p.Condition switch {
-                                        "New"        => "bg-success",
-                                        "LikeNew"    => "bg-success-subtle text-success border border-success",
-                                        "VeryGood"   => "bg-info-subtle text-info border border-info",
-                                        "Good"       => "bg-warning-subtle text-warning border border-warning",
-                                        "Acceptable" => "bg-secondary-subtle text-secondary border",
-                                        "ForParts"   => "bg-danger-subtle text-danger border border-danger",
-                                        _            => "bg-light text-muted border"
-                                    };
-                                }
-                                <span class="badge @condClass" style="font-size:11px">
-                                    @ListingOptions.ConditionLabel(p.Condition)
-                                </span>
-                            </td>
-                            <td>
-                                @if (p.ListingType == "Auction")
-                                {
-                                    <div>
-                                        <span class="badge bg-warning text-dark">
-                                            <i class="bi bi-hammer me-1"></i>Đấu giá
-                                        </span>
-                                        @if (p.CurrentBid.HasValue)
-                                        {
-                                            <div class="small text-danger fw-semibold">@p.CurrentBid.Value.ToString("N0") ₫</div>
-                                        }
-                                        @if (p.AuctionEndTime.HasValue)
-                                        {
-                                            <div class="small text-muted" title="@p.AuctionEndTime.Value.ToString("dd/MM/yyyy HH:mm")">
-                                                <i class="bi bi-clock me-1"></i>
-                                                @{
-                                                    var remaining = p.AuctionEndTime.Value - DateTime.UtcNow;
-                                                    @(remaining.TotalHours < 0 ? "Đã kết thúc"
-                                                      : remaining.TotalHours < 24 ? $"{(int)remaining.TotalHours}h {remaining.Minutes}m"
-                                                      : $"{(int)remaining.TotalDays}d còn lại")
-                                                }
-                                            </div>
-                                        }
-                                    </div>
-                                }
-                                else if (p.ListingType == "BestOffer")
-                                {
-                                    <span class="badge bg-info">
-                                        <i class="bi bi-chat-dots me-1"></i>Trả giá
-                                    </span>
-                                    @if (p.PendingOffersCount > 0)
+                            <th style="width:76px" class="ps-4">Ảnh</th>
+                            <th>Tên sản phẩm</th>
+                            <th class="text-center">Tình trạng</th>
+                            <th>Hình thức</th>
+                            <th class="text-end">Giá</th>
+                            <th class="text-center">Tồn kho</th>
+                            <th class="text-center">Đã bán</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center pe-4" style="width:160px">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Products)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    @if (!string.IsNullOrEmpty(p.FirstImageUrl))
                                     {
-                                        <span class="badge bg-danger ms-1">@p.PendingOffersCount chờ</span>
-                                    }
-                                }
-                                else
-                                {
-                                    var shippingIcon = p.ShippingType == "FreeShipping" ? "bi-truck"
-                                        : p.ShippingType == "LocalPickup" ? "bi-person-walking" : "bi-box-seam";
-                                    var shippingLabel = p.ShippingType == "FreeShipping" ? "Miễn phí ship"
-                                        : p.ShippingType == "LocalPickup" ? "Nhận trực tiếp" : "Ship";
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
-                                        <i class="bi bi-bag-check me-1"></i>Mua ngay
-                                    </span>
-                                    <div class="small text-muted"><i class="bi @shippingIcon me-1"></i>@shippingLabel</div>
-                                }
-                            </td>
-                            <td class="text-end fw-semibold">
-                                @(p.Price.HasValue ? p.Price.Value.ToString("N0") + " ₫" : "—")
-                            </td>
-                            <td class="text-center">
-                                @if (p.ListingType != "Auction")
-                                {
-                                    <span class="badge @(p.StockQuantity > 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
-                                        @p.StockQuantity
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                            </td>
-                            <td class="text-center">
-                                @if (p.QuantitySold > 0)
-                                {
-                                    <span class="small text-muted">@p.QuantitySold đã bán</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                            </td>
-                            <td class="text-center">
-                                @if (p.IsEnded)
-                                {
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                                        <i class="bi bi-clock-history me-1"></i>Đã kết thúc
-                                    </span>
-                                }
-                                else if (p.IsScheduled)
-                                {
-                                    <span class="badge bg-info-subtle text-info border border-info-subtle">
-                                        <i class="bi bi-clock me-1"></i>Hẹn lịch
-                                    </span>
-                                }
-                                else if (p.IsHidden)
-                                {
-                                    <span class="badge bg-secondary">Tạm ẩn</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-success">Đang bán</span>
-                                }
-                            </td>
-                            <td class="text-center">
-                                <div class="d-flex gap-1 justify-content-center">
-                                    @if (p.IsEnded)
-                                    {
-                                        <!-- NV5: Relist button cho tin đã kết thúc -->
-                                        <form asp-action="Relist" asp-route-id="@p.Id" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-warning" title="Đăng lại tin">
-                                                <i class="bi bi-arrow-repeat me-1"></i>Relist
-                                            </button>
-                                        </form>
+                                        <img src="@p.FirstImageUrl" alt="@p.Title"
+                                             class="eb-product-thumb"
+                                             loading="lazy" />
                                     }
                                     else
                                     {
-                                        <a asp-action="Edit" asp-route-id="@p.Id"
-                                           class="btn btn-sm btn-outline-primary" title="Sửa sản phẩm">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
+                                        <div class="eb-product-thumb-empty">
+                                            <i class="bi bi-image"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="eb-product-title @(p.IsHidden ? "text-muted" : "")">@p.Title</div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        @if (!string.IsNullOrEmpty(p.CategoryName))
+                                        {
+                                            <span class="small text-muted">@p.CategoryName</span>
+                                        }
+                                        @if (p.IsPromoted)
+                                        {
+                                            <span class="badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle" style="font-size:11px">
+                                                <i class="bi bi-graph-up-arrow me-1"></i>Promoted @p.AdRate?.ToString("0.##")%
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    @{
+                                        var condClass = p.Condition switch {
+                                            "New"        => "bg-success-subtle text-success border border-success-subtle",
+                                            "LikeNew"    => "bg-success-subtle text-success border border-success-subtle",
+                                            "VeryGood"   => "bg-info-subtle text-info border border-info-subtle",
+                                            "Good"       => "bg-warning-subtle text-warning border border-warning-subtle",
+                                            "Acceptable" => "bg-secondary-subtle text-secondary border",
+                                            "ForParts"   => "bg-danger-subtle text-danger border border-danger-subtle",
+                                            _            => "bg-light text-muted border"
+                                        };
+                                    }
+                                    <span class="badge rounded-pill @condClass" style="font-size:11px">
+                                        @ListingOptions.ConditionLabel(p.Condition)
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (p.ListingType == "Auction")
+                                    {
+                                        <div>
+                                            <span class="badge rounded-pill bg-warning text-dark">
+                                                <i class="bi bi-hammer me-1"></i>Đấu giá
+                                            </span>
+                                            @if (p.CurrentBid.HasValue)
+                                            {
+                                                <div class="small text-danger fw-semibold mt-1">@p.CurrentBid.Value.ToString("N0") ₫</div>
+                                            }
+                                            @if (p.AuctionEndTime.HasValue)
+                                            {
+                                                <div class="small text-muted" title="@p.AuctionEndTime.Value.ToString("dd/MM/yyyy HH:mm")">
+                                                    <i class="bi bi-clock me-1"></i>
+                                                    @{
+                                                        var remaining = p.AuctionEndTime.Value - DateTime.UtcNow;
+                                                        @(remaining.TotalHours < 0 ? "Đã kết thúc"
+                                                          : remaining.TotalHours < 24 ? $"{(int)remaining.TotalHours}h {remaining.Minutes}m"
+                                                          : $"{(int)remaining.TotalDays}d còn lại")
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else if (p.ListingType == "BestOffer")
+                                    {
+                                        <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle">
+                                            <i class="bi bi-chat-dots me-1"></i>Trả giá
+                                        </span>
+                                        @if (p.PendingOffersCount > 0)
+                                        {
+                                            <span class="badge rounded-pill bg-danger ms-1">@p.PendingOffersCount chờ</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        var shippingIcon = p.ShippingType == "FreeShipping" ? "bi-truck"
+                                            : p.ShippingType == "LocalPickup" ? "bi-person-walking" : "bi-box-seam";
+                                        var shippingLabel = p.ShippingType == "FreeShipping" ? "Miễn phí ship"
+                                            : p.ShippingType == "LocalPickup" ? "Nhận trực tiếp" : "Ship";
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">
+                                            <i class="bi bi-bag-check me-1"></i>Mua ngay
+                                        </span>
+                                        <div class="small text-muted mt-1"><i class="bi @shippingIcon me-1"></i>@shippingLabel</div>
+                                    }
+                                </td>
+                                <td class="text-end fw-bold">
+                                    @(p.Price.HasValue ? p.Price.Value.ToString("N0") + " ₫" : "—")
+                                </td>
+                                <td class="text-center">
+                                    @if (p.ListingType != "Auction")
+                                    {
+                                        <span class="badge rounded-pill @(p.StockQuantity > 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                            @p.StockQuantity
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (p.QuantitySold > 0)
+                                    {
+                                        <span class="small fw-semibold text-dark">@p.QuantitySold đã bán</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (p.IsEnded)
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle">
+                                            <i class="bi bi-clock-history me-1"></i>Đã kết thúc
+                                        </span>
+                                    }
+                                    else if (p.IsScheduled)
+                                    {
+                                        <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle">
+                                            <i class="bi bi-clock me-1"></i>Hẹn lịch
+                                        </span>
+                                    }
+                                    else if (p.IsHidden)
+                                    {
+                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary">Tạm ẩn</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Đang bán</span>
+                                    }
+                                </td>
+                                <td class="text-center pe-4">
+                                    <div class="d-flex gap-1 justify-content-center">
+                                        @if (p.IsEnded)
+                                        {
+                                            <form asp-action="Relist" asp-route-id="@p.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm btn-warning" title="Đăng lại tin">
+                                                    <i class="bi bi-arrow-repeat me-1"></i>Relist
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@p.Id"
+                                               class="btn btn-sm btn-outline-primary eb-action-icon-btn" title="Sửa sản phẩm">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
 
-                                        <form asp-action="ToggleHide" asp-route-id="@p.Id" method="post" class="d-inline">
+                                            <form asp-action="ToggleHide" asp-route-id="@p.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit"
+                                                        class="btn btn-sm @(p.IsHidden ? "btn-outline-success" : "btn-outline-secondary") eb-action-icon-btn"
+                                                        title="@(p.IsHidden ? "Hiện lại" : "Tạm ẩn")">
+                                                    <i class="bi @(p.IsHidden ? "bi-eye" : "bi-eye-slash")"></i>
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline delete-form">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit"
-                                                    class="btn btn-sm @(p.IsHidden ? "btn-outline-success" : "btn-outline-secondary")"
-                                                    title="@(p.IsHidden ? "Hiện lại" : "Tạm ẩn")">
-                                                <i class="bi @(p.IsHidden ? "bi-eye" : "bi-eye-slash")"></i>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger eb-action-icon-btn" title="Gỡ sản phẩm"
+                                                    data-confirm="Gỡ sản phẩm &quot;@p.Title&quot;? Hành động này không thể hoàn tác.">
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
-                                    }
-
-                                    <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline delete-form">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Gỡ sản phẩm"
-                                                data-confirm="Gỡ sản phẩm &quot;@p.Title&quot;? Hành động này không thể hoàn tác.">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
     </div>
 </div>

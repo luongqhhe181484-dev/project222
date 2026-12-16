@@ -1,0 +1,463 @@
+/* ==========================================================================
+   MAVIO SELLER HUB - EBAY DESIGN SYSTEM
+   Chuẩn giao diện eBay Seller Hub: Sạch sẽ, sang trọng, màu xanh #3665F3
+   ========================================================================== */
+
+:root {
+    --eb-blue: #3665f3;
+    --eb-blue-hover: #2b51c4;
+    --eb-blue-soft: #eef3ff;
+    --eb-bg: #f7f7f7;
+    --eb-surface: #ffffff;
+    --eb-border: #e5e5e5;
+    --eb-border-strong: #c7c7c7;
+    --eb-text: #191919;
+    --eb-text-muted: #707070;
+    --eb-success: #1b8a4b;
+    --eb-success-bg: #eaf7ef;
+    --eb-warning: #c96a00;
+    --eb-warning-bg: #fff4e5;
+    --eb-danger: #d92d20;
+    --eb-danger-bg: #fef3f2;
+    --eb-radius: 14px;
+    --eb-radius-sm: 10px;
+}
+
+body.sh-app {
+    background-color: var(--eb-bg);
+    color: var(--eb-text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.sh-container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* ==========================================================================
+   HEADER 2 TẦNG CHUẨN EBAY SELLER HUB
+   ========================================================================== */
+.sh-header {
+    background: var(--eb-surface);
+    border-bottom: 1px solid var(--eb-border);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.sh-header-top {
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.sh-brand--mavio {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+
+.sh-hub-badge {
+    background: #191919;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    padding: 4px 11px;
+    border-radius: 999px;
+}
+
+.sh-home-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--eb-border-strong);
+    background: #ffffff;
+    color: var(--eb-text);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.sh-home-pill:hover {
+    border-color: var(--eb-blue);
+    color: var(--eb-blue);
+    background: var(--eb-blue-soft);
+}
+
+/* Thanh Navigation ngang chuẩn eBay Seller Hub */
+.sh-header-nav {
+    background: var(--eb-surface);
+}
+
+.sh-nav-list {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0;
+}
+
+.sh-nav-list::-webkit-scrollbar {
+    display: none;
+}
+
+.sh-nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 13px 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #555555;
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: 0;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.sh-nav-link svg {
+    width: 16px;
+    height: 16px;
+    opacity: 0.78;
+}
+
+.sh-nav-link:hover {
+    color: var(--eb-blue);
+    background-color: #f8faff;
+}
+
+.sh-nav-link.is-active {
+    color: var(--eb-blue);
+    font-weight: 700;
+    background: transparent;
+}
+
+.sh-nav-link.is-active svg {
+    opacity: 1;
+}
+
+.sh-nav-link.is-active::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
+    background-color: var(--eb-blue);
+    border-radius: 3px 3px 0 0;
+}
+
+/* Main Content */
+.sh-main {
+    padding: 24px 0 48px;
+}
+
+/* ==========================================================================
+   COMPONENTS CHUẨN EBAY (ÁP DỤNG ĐỒNG BỘ MỌI TRANG SELLER HUB)
+   ========================================================================== */
+.sh-main .card {
+    background: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.sh-main .card-header {
+    background: var(--eb-surface) !important;
+    border-bottom: 1px solid #efefef !important;
+    border-top-left-radius: var(--eb-radius);
+    border-top-right-radius: var(--eb-radius);
+    font-weight: 700;
+    color: var(--eb-text);
+}
+
+.sh-main .btn-primary {
+    background-color: var(--eb-blue);
+    border-color: var(--eb-blue);
+    border-radius: 999px;
+    font-weight: 600;
+    padding-left: 18px;
+    padding-right: 18px;
+}
+
+.sh-main .btn-primary:hover,
+.sh-main .btn-primary:focus {
+    background-color: var(--eb-blue-hover);
+    border-color: var(--eb-blue-hover);
+}
+
+.sh-main .btn-outline-primary {
+    color: var(--eb-blue);
+    border-color: var(--eb-blue);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.sh-main .btn-outline-primary:hover {
+    background-color: var(--eb-blue);
+    border-color: var(--eb-blue);
+    color: #ffffff;
+}
+
+.sh-main .btn-outline-secondary {
+    border-color: var(--eb-border-strong);
+    color: #333333;
+    border-radius: 999px;
+    font-weight: 500;
+}
+
+.sh-main .btn-sm.btn-outline-primary,
+.sh-main .btn-sm.btn-outline-secondary,
+.sh-main .btn-sm.btn-outline-danger,
+.sh-main .btn-sm.btn-outline-success,
+.sh-main .btn-sm.btn-warning {
+    border-radius: 999px;
+}
+
+.sh-main .form-control,
+.sh-main .form-select {
+    border-radius: 10px;
+    border-color: #d4d4d4;
+    font-size: 14px;
+}
+
+.sh-main .form-control:focus,
+.sh-main .form-select:focus {
+    border-color: var(--eb-blue);
+    box-shadow: 0 0 0 3px rgba(54, 101, 243, 0.14);
+}
+
+/* Table chuẩn eBay */
+.sh-main .table {
+    margin-bottom: 0;
+    font-size: 14px;
+}
+
+.sh-main .table thead th {
+    background-color: #fafafa;
+    color: #555555;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid #e5e5e5;
+    padding: 13px 14px;
+    white-space: nowrap;
+}
+
+.sh-main .table tbody td {
+    padding: 14px;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+}
+
+.sh-main .table-hover tbody tr:hover {
+    background-color: #f8faff;
+}
+
+/* Pagination chuẩn eBay */
+.sh-main .pagination .page-link {
+    border-radius: 999px;
+    margin: 0 3px;
+    border-color: var(--eb-border);
+    color: var(--eb-text);
+    font-weight: 600;
+    min-width: 34px;
+    text-align: center;
+}
+
+.sh-main .pagination .page-item.active .page-link {
+    background-color: var(--eb-blue);
+    border-color: var(--eb-blue);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   EBAY PAGE HEADER & STATUS TABS
+   ========================================================================== */
+.eb-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.eb-page-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--eb-text);
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.eb-page-subtitle {
+    font-size: 14px;
+    color: var(--eb-text-muted);
+    margin: 0;
+}
+
+.eb-count-pill {
+    background: var(--eb-blue-soft);
+    color: var(--eb-blue);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 11px;
+    border-radius: 999px;
+}
+
+.eb-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid var(--eb-border);
+    margin-bottom: 16px;
+    overflow-x: auto;
+}
+
+.eb-tab-item {
+    position: relative;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--eb-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+}
+
+.eb-tab-item:hover {
+    color: var(--eb-blue);
+}
+
+.eb-tab-item.is-active {
+    color: var(--eb-blue);
+}
+
+.eb-tab-item.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    background: var(--eb-blue);
+    border-radius: 3px 3px 0 0;
+}
+
+/* ==========================================================================
+   DASHBOARD KPI & SHORTCUTS CHUẨN EBAY
+   ========================================================================== */
+.eb-kpi-card {
+    background: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius);
+    padding: 20px;
+    height: 100%;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.eb-kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: #c7d7fe;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.eb-kpi-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--eb-text-muted);
+}
+
+.eb-kpi-value {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--eb-text);
+    margin: 8px 0 4px;
+}
+
+.eb-kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+}
+
+.eb-quick-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 15px;
+    border-radius: 12px;
+    border: 1px solid #ebebeb;
+    background: #ffffff;
+    color: var(--eb-text);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.15s ease;
+}
+
+.eb-quick-link:hover {
+    border-color: var(--eb-blue);
+    background: var(--eb-blue-soft);
+    color: var(--eb-blue);
+}
+
+/* ==========================================================================
+   PRODUCT LISTINGS (ACTIVE LISTINGS CHUẨN EBAY)
+   ========================================================================== */
+.eb-product-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    border: 1px solid #ebebeb;
+    object-fit: cover;
+    background: #fafafa;
+}
+
+.eb-product-thumb-empty {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    border: 1px solid #ebebeb;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9e9e9e;
+}
+
+.eb-product-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--eb-text);
+    line-height: 1.35;
+    margin-bottom: 3px;
+}
+
+.eb-action-icon-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px !important;
+}

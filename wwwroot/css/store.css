@@ -1,32 +1,32 @@
 .st-single-wrap {
-    max-width: 560px;
-    margin: 8px auto 24px;
+    max-width: 960px;
+    margin: 10px auto 32px;
 }
 
 .st-profile-card {
     background: #ffffff;
-    border: 1px solid var(--sh-border);
-    border-radius: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
     overflow: hidden;
-    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
 }
 
 /* ==========================================================================
-   BANNER GIAN HÀNG
+   BANNER GIAN HÀNG (Chuẩn eBay Storefront)
    ========================================================================== */
 .st-banner {
     position: relative;
-    height: 196px;
+    height: 230px;
     background-size: cover;
     background-position: center;
-    background-color: #f34109;
+    background-color: #0f172a;
     overflow: hidden;
 }
 
 .st-banner--default {
     background-image:
-        linear-gradient(90deg, rgba(242, 60, 8, 0.88) 0%, rgba(255, 102, 18, 0.5) 54%, rgba(255, 102, 18, 0.06) 100%),
-        url("/images/mavio-hero-cart.jpg");
+        linear-gradient(90deg, rgba(15, 23, 42, 0.9) 0%, rgba(0, 100, 210, 0.62) 52%, rgba(0, 100, 210, 0.08) 100%),
+        url("/images/login-mavio-hero.jpg");
     background-position: right center;
 }
 
@@ -46,12 +46,12 @@
 }
 
 .st-banner-bag {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
     background: #ffffff;
-    color: #f34109;
-    font-size: 0.9rem;
+    color: #0064d2;
+    font-size: 0.95rem;
     font-weight: 900;
     display: inline-flex;
     align-items: center;
@@ -446,4 +446,54 @@
 
 .st-expand-btn.is-expanded svg {
     transform: rotate(180deg);
+}
+
+/* ==========================================================================
+   EBAY STOREFRONT POLISH OVERRIDES
+   ========================================================================== */
+.st-single-wrap {
+    max-width: 1120px;
+}
+
+.st-profile-card {
+    border-color: #e5e5e5;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+.st-banner {
+    height: 250px;
+}
+
+.st-verified-badge {
+    color: #3665f3;
+}
+
+.st-edit-pill-btn {
+    border-radius: 999px;
+    border-color: #3665f3;
+    color: #3665f3;
+}
+
+.st-edit-pill-btn:hover {
+    background: #3665f3;
+    color: #ffffff;
+}
+
+.st-stat-item {
+    background: #fafafa;
+    border: 1px solid #eeeeee;
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+
+.st-stat-icon {
+    color: #3665f3;
+    background: #eef3ff;
+    border-radius: 10px;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }

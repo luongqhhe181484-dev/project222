@@ -78,7 +78,9 @@
                     </div>
                 }
 
-                <form asp-controller="Account" asp-action="RegisterSeller" method="post" enctype="multipart/form-data" novalidate>
+                <div id="ajaxErrorBox" class="eb-error-summary" role="alert" style="display:none;"></div>
+
+                <form id="registerSellerForm" asp-controller="Account" asp-action="RegisterSeller" method="post" enctype="multipart/form-data" novalidate>
                     @Html.AntiForgeryToken()
 
                     <!-- BƯỚC 1: GIAN HÀNG & ĐỊA CHỈ -->
@@ -234,10 +236,39 @@
 
                     <div class="eb-actions">
                         <a asp-controller="Home" asp-action="Index" class="eb-btn-secondary">Hủy &amp; Quay lại</a>
-                        <button type="submit" class="eb-btn-primary">Verify &amp; Start Selling</button>
+                        <button type="button" id="verifyStartBtn" class="eb-btn-primary">Verify &amp; Start Selling</button>
                     </div>
                 </form>
             </section>
+
+            <!-- MODAL XÁC THỰC OTP (CHỈ MỞ SAU KHI ĐIỀN ĐỦ THÔNG TIN VÀ BẤM VERIFY) -->
+            <div id="otpModalBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:1050; align-items:center; justify-content:center; padding:16px;">
+                <div style="background:#ffffff; border-radius:16px; max-width:440px; width:100%; padding:28px; box-shadow:0 20px 50px rgba(15,23,42,0.25); position:relative;">
+                    <button type="button" id="closeOtpModalBtn" aria-label="Đóng" style="position:absolute; top:14px; right:16px; border:none; background:none; font-size:22px; color:#6b7280; cursor:pointer;">&times;</button>
+                    <h3 style="margin:0 0 8px; font-size:20px; font-weight:800; color:#111827;">Xác thực mã OTP</h3>
+                    <p id="otpModalDesc" style="margin:0 0 18px; font-size:14px; color:#4b5563; line-height:1.5;">
+                        Mã OTP 6 chữ số đã được gửi tới số điện thoại của bạn. Vui lòng nhập mã để hoàn tất tạo Gian hàng.
+                    </p>
+
+                    <div class="eb-field" style="margin-bottom:12px;">
+                        <label for="modalOtpInput">Nhập mã OTP (6 chữ số) <span class="eb-req">*</span></label>
+                        <input id="modalOtpInput" type="text" maxlength="6" inputmode="numeric" placeholder="••••••"
+                               style="text-align:center; font-size:22px; letter-spacing:0.35em; font-weight:800;" />
+                    </div>
+
+                    <div id="modalOtpError" style="display:none; margin-bottom:12px; padding:10px 12px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:13px; font-weight:600;"></div>
+                    <div id="modalOtpInfo" style="display:none; margin-bottom:12px; padding:10px 12px; border-radius:10px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:13px; font-weight:600;"></div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px;">
+                        <button type="button" id="resendOtpBtn" class="eb-btn-secondary" style="padding:10px 14px; font-size:13px;">
+                            Gửi lại OTP
+                        </button>
+                        <button type="button" id="confirmOtpBtn" class="eb-btn-primary" style="flex:1; padding:11px 18px;">
+                            Xác nhận &amp; Tạo Gian hàng
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <!-- CỘT PHẢI: SIDEBAR HƯỚNG DẪN & CHECKLIST CHUẨN EBAY -->
             <aside class="eb-sidebar" aria-label="Tiêu chuẩn xác minh eBay">
@@ -347,6 +378,185 @@
             }
 
             refreshChecklist();
+
+            // Luồng chuẩn: Điền hết thông tin -> Bấm Verify -> Kiểm tra hợp lệ -> Mở Popup nhập OTP -> Đúng mới tạo tài khoản
+            const form = document.getElementById("registerSellerForm");
+            const verifyBtn = document.getElementById("verifyStartBtn");
+            const ajaxErrorBox = document.getElementById("ajaxErrorBox");
+            const modalBackdrop = document.getElementById("otpModalBackdrop");
+            const closeModalBtn = document.getElementById("closeOtpModalBtn");
+            const modalOtpInput = document.getElementById("modalOtpInput");
+            const modalOtpError = document.getElementById("modalOtpError");
+            const modalOtpInfo = document.getElementById("modalOtpInfo");
+            const otpModalDesc = document.getElementById("otpModalDesc");
+            const resendOtpBtn = document.getElementById("resendOtpBtn");
+            const confirmOtpBtn = document.getElementById("confirmOtpBtn");
+            let otpCooldownTimer = null;
+
+            function clearFieldErrors() {
+                if (ajaxErrorBox) {
+                    ajaxErrorBox.style.display = "none";
+                    ajaxErrorBox.innerHTML = "";
+                }
+                form?.querySelectorAll("[data-valmsg-for]").forEach(function (el) {
+                    el.textContent = "";
+                });
+            }
+
+            function showFieldErrors(errors, generalMessage) {
+                if (errors) {
+                    Object.keys(errors).forEach(function (key) {
+                        const span = form?.querySelector('[data-valmsg-for="' + key + '"]');
+                        if (span) span.textContent = errors[key];
+                    });
+                }
+                if (ajaxErrorBox && generalMessage) {
+                    ajaxErrorBox.textContent = generalMessage;
+                    ajaxErrorBox.style.display = "block";
+                    ajaxErrorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            }
+
+            function startResendCooldown(seconds) {
+                if (!resendOtpBtn) return;
+                if (otpCooldownTimer) clearInterval(otpCooldownTimer);
+                let sec = seconds;
+                resendOtpBtn.disabled = true;
+                resendOtpBtn.textContent = "Gửi lại (" + sec + "s)";
+                otpCooldownTimer = setInterval(function () {
+                    sec--;
+                    if (sec <= 0) {
+                        clearInterval(otpCooldownTimer);
+                        resendOtpBtn.disabled = false;
+                        resendOtpBtn.textContent = "Gửi lại OTP";
+                    } else {
+                        resendOtpBtn.textContent = "Gửi lại (" + sec + "s)";
+                    }
+                }, 1000);
+            }
+
+            verifyBtn?.addEventListener("click", async function () {
+                if (!form) return;
+                clearFieldErrors();
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = "Đang kiểm tra...";
+
+                try {
+                    const formData = new FormData(form);
+                    const res = await fetch('@Url.Action("ValidateAndSendRegisterOtp", "Account")', {
+                        method: "POST",
+                        body: formData
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.ok) {
+                        showFieldErrors(data.errors, data.message || "Vui lòng kiểm tra lại thông tin.");
+                        return;
+                    }
+
+                    if (otpModalDesc && data.message) otpModalDesc.textContent = data.message;
+                    if (modalOtpError) modalOtpError.style.display = "none";
+                    if (modalOtpInfo) modalOtpInfo.style.display = "none";
+                    if (modalOtpInput) modalOtpInput.value = "";
+                    if (modalBackdrop) modalBackdrop.style.display = "flex";
+                    startResendCooldown(30);
+                    modalOtpInput?.focus();
+                } catch (err) {
+                    showFieldErrors(null, "Lỗi kết nối máy chủ. Vui lòng thử lại.");
+                } finally {
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = "Verify & Start Selling";
+                }
+            });
+
+            closeModalBtn?.addEventListener("click", function () {
+                if (modalBackdrop) modalBackdrop.style.display = "none";
+            });
+
+            resendOtpBtn?.addEventListener("click", async function () {
+                const tokenInput = form?.querySelector('input[name="__RequestVerificationToken"]');
+                resendOtpBtn.disabled = true;
+                resendOtpBtn.textContent = "Đang gửi...";
+                if (modalOtpError) modalOtpError.style.display = "none";
+
+                try {
+                    const res = await fetch('@Url.Action("SendRegisterSellerOtp", "Account")', {
+                        method: "POST",
+                        headers: { "RequestVerificationToken": tokenInput ? tokenInput.value : "" }
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.ok) {
+                        if (modalOtpInfo) {
+                            modalOtpInfo.textContent = data.message;
+                            modalOtpInfo.style.display = "block";
+                        }
+                        startResendCooldown(30);
+                        modalOtpInput?.focus();
+                    } else {
+                        if (modalOtpError) {
+                            modalOtpError.textContent = data.message || "Không thể gửi lại mã OTP.";
+                            modalOtpError.style.display = "block";
+                        }
+                        resendOtpBtn.disabled = false;
+                        resendOtpBtn.textContent = "Gửi lại OTP";
+                    }
+                } catch (err) {
+                    if (modalOtpError) {
+                        modalOtpError.textContent = "Lỗi kết nối khi gửi lại OTP.";
+                        modalOtpError.style.display = "block";
+                    }
+                    resendOtpBtn.disabled = false;
+                    resendOtpBtn.textContent = "Gửi lại OTP";
+                }
+            });
+
+            confirmOtpBtn?.addEventListener("click", async function () {
+                if (!form || !modalOtpInput) return;
+                const otpVal = modalOtpInput.value.trim();
+                if (!/^\d{6}$/.test(otpVal)) {
+                    if (modalOtpError) {
+                        modalOtpError.textContent = "Vui lòng nhập đủ 6 chữ số OTP.";
+                        modalOtpError.style.display = "block";
+                    }
+                    modalOtpInput.focus();
+                    return;
+                }
+
+                if (modalOtpError) modalOtpError.style.display = "none";
+                confirmOtpBtn.disabled = true;
+                confirmOtpBtn.textContent = "Đang xác thực...";
+
+                try {
+                    const formData = new FormData(form);
+                    formData.set("OtpCode", otpVal);
+
+                    const res = await fetch('@Url.Action("RegisterSeller", "Account")', {
+                        method: "POST",
+                        headers: { "X-Requested-With": "XMLHttpRequest" },
+                        body: formData
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.ok) {
+                        if (modalOtpInfo) modalOtpInfo.style.display = "none";
+                        if (modalOtpError) {
+                            modalOtpError.textContent = data.otpError || data.message || "Mã OTP không đúng. Vui lòng nhập lại hoặc bấm Gửi lại OTP.";
+                            modalOtpError.style.display = "block";
+                        }
+                        return;
+                    }
+
+                    window.location.href = data.redirectUrl || '@Url.Action("Index", "Dashboard")';
+                } catch (err) {
+                    if (modalOtpError) {
+                        modalOtpError.textContent = "Lỗi kết nối khi xác thực OTP.";
+                        modalOtpError.style.display = "block";
+                    }
+                } finally {
+                    confirmOtpBtn.disabled = false;
+                    confirmOtpBtn.textContent = "Xác nhận & Tạo Gian hàng";
+                }
+            });
         })();
     </script>
 </body>

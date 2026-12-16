@@ -6,7 +6,7 @@ metadata:
 data:
   ASPNETCORE_ENVIRONMENT: "Production"
   ASPNETCORE_URLS: "http://+:8080"
-  ConnectionStrings__DefaultConnection: "Server=sqlserver-service;Database=CloneEbayDB;User Id=sa;Password=$(MSSQL_SA_PASSWORD);TrustServerCertificate=True;"
+  ConnectionStrings__DefaultConnection: "Server=host.docker.internal,1433;Database=CloneEbayDB;User Id=sa;Password=123;TrustServerCertificate=True;MultipleActiveResultSets=true"
 ---
 apiVersion: v1
 kind: Secret

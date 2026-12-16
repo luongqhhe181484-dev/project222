@@ -1,25 +1,25 @@
 :root {
-    --sh-primary: #f95522;
-    --sh-primary-hover: #e54614;
-    --sh-primary-soft: #fff1eb;
-    --sh-primary-border: #ffe6db;
-    --sh-bg: #f6f8fb;
+    --sh-primary: #0064d2;
+    --sh-primary-hover: #0654ba;
+    --sh-primary-soft: #eff6ff;
+    --sh-primary-border: #bfdbfe;
+    --sh-bg: #f7f8fa;
     --sh-surface: #ffffff;
-    --sh-navy: #191f2e;
-    --sh-navy-elevated: #252c3d;
-    --sh-text: #1a2234;
-    --sh-text-secondary: #475569;
-    --sh-text-muted: #8b95a5;
-    --sh-border: #ebeef5;
+    --sh-navy: #0f172a;
+    --sh-navy-elevated: #1e293b;
+    --sh-text: #111827;
+    --sh-text-secondary: #4b5563;
+    --sh-text-muted: #6b7280;
+    --sh-border: #e5e7eb;
     --sh-success-bg: #ecfdf5;
     --sh-success-text: #047857;
-    --sh-danger: #dc2626;
+    --sh-danger: #e53238;
     --sh-danger-bg: #fef2f2;
     --sh-danger-text: #b91c1c;
-    --sh-radius-sm: 8px;
-    --sh-radius-md: 12px;
-    --sh-radius-lg: 16px;
-    --sh-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04);
+    --sh-radius-sm: 10px;
+    --sh-radius-md: 14px;
+    --sh-radius-lg: 18px;
+    --sh-shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
     --sh-shadow-dropdown: 0 12px 28px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
 }
 
@@ -684,4 +684,134 @@ body.sh-app {
         grid-template-columns: 1fr;
         gap: 28px;
     }
+}
+
+/* ==========================================================================
+   EBAY / MAVIO SELLER HUB THEME OVERRIDES (Áp dụng đồng bộ mọi trang con)
+   ========================================================================== */
+.sh-brand--mavio {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+
+.mv-wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 1;
+    user-select: none;
+}
+
+.mv-wordmark .c-red { color: #e53238; }
+.mv-wordmark .c-blue { color: #0064d2; }
+.mv-wordmark .c-yellow { color: #f5af02; }
+.mv-wordmark .c-green { color: #86b817; }
+
+.sh-hub-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #0064d2;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid #bfdbfe;
+}
+
+.sh-home-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #111827;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.16s, color 0.16s, background-color 0.16s;
+}
+
+.sh-home-pill:hover {
+    border-color: #0064d2;
+    color: #0064d2;
+    background: #f0f6ff;
+}
+
+.sh-home-pill svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Tab điều hướng gạch chân xanh dương chuẩn eBay */
+.sh-nav-link.is-active {
+    color: #0064d2 !important;
+    background: #f0f6ff !important;
+    border-bottom: 2.5px solid #0064d2 !important;
+    border-radius: 10px 10px 0 0 !important;
+}
+
+/* Đồng bộ Card, Table, Button & Badge chuẩn eBay trên tất cả các trang */
+body.sh-app .card {
+    border-radius: 14px !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+    background-color: #ffffff;
+}
+
+body.sh-app .btn-primary {
+    background: linear-gradient(180deg, #0b66d4 0%, #0064d2 100%) !important;
+    border-color: #0064d2 !important;
+    border-radius: 999px !important;
+    font-weight: 600;
+    padding-left: 18px;
+    padding-right: 18px;
+    box-shadow: 0 3px 10px rgba(0, 100, 210, 0.2);
+}
+
+body.sh-app .btn-primary:hover {
+    background: #0654ba !important;
+    border-color: #0654ba !important;
+}
+
+body.sh-app .btn-outline-primary {
+    color: #0064d2 !important;
+    border-color: #0064d2 !important;
+    border-radius: 999px !important;
+    font-weight: 600;
+}
+
+body.sh-app .btn-outline-primary:hover {
+    background-color: #0064d2 !important;
+    color: #ffffff !important;
+}
+
+body.sh-app .text-primary {
+    color: #0064d2 !important;
+}
+
+body.sh-app .table thead th {
+    background-color: #f8fafc !important;
+    color: #475569 !important;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid #e5e7eb !important;
+}
+
+body.sh-app .form-control,
+body.sh-app .form-select {
+    border-radius: 10px;
+    border-color: #cbd5e1;
+}
+
+body.sh-app .form-control:focus,
+body.sh-app .form-select:focus {
+    border-color: #0064d2;
+    box-shadow: 0 0 0 3px rgba(0, 100, 210, 0.12);
 }

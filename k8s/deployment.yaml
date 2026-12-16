@@ -18,8 +18,8 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 0  // ko tắt bất kì pod nào
-      maxSurge: 1    // cho phép tạo pod mới t4
+      maxUnavailable: 0  # ko tắt bất kì pod nào
+      maxSurge: 1        # cho phép tạo pod mới t4
 
   # minReadySeconds: pod phải stable ít nhất 10s trước khi
   # Kubernetes tiếp tục rolling sang pod tiếp theo
@@ -41,7 +41,7 @@ spec:
       containers:
         - name: sellerhub
           image: sellerhub/app:latest
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
               name: http
@@ -68,7 +68,7 @@ spec:
           # ============================================================
           readinessProbe:
             httpGet:
-              path: /health/ready
+              path: /health
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 5
@@ -81,7 +81,7 @@ spec:
           # ============================================================
           livenessProbe:
             httpGet:
-              path: /health/live
+              path: /health
               port: 8080
             initialDelaySeconds: 30
             periodSeconds: 10

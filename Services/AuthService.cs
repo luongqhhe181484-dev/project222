@@ -79,24 +79,22 @@ public class AuthService
     /// - Giữ nguyên thông tin User ban đầu, nâng Role lên VerifiedSeller
     /// - Lưu đồng bộ Address và Store gắn với UserId đó
     /// </summary>
+    public async Task<(bool Ok, string? ErrorMessage)> ValidateSellerActivationAsync(
+        int userId,
+        RegisterSellerViewModel model)
+    {
+        var (ok, errorMessage, _) = await ValidateSellerEligibilityInternalAsync(userId, model);
+        return (ok, errorMessage);
+    }
+
     public async Task<(bool Success, string? ErrorMessage, User? User, Store? Store)> ActivateSellerModeAsync(
         int userId,
         RegisterSellerViewModel model)
     {
-        var user = await _db.Users
-            .Include(u => u.Stores)
-            .Include(u => u.Addresses)
-            .FirstOrDefaultAsync(u => u.Id == userId);
-
-        if (user == null || string.IsNullOrWhiteSpace(user.Password))
+        var (ok, errorMessage, user) = await ValidateSellerEligibilityInternalAsync(userId, model);
+        if (!ok || user == null)
         {
-            return (false, "Không tìm thấy thông tin tài khoản hợp lệ.", null, null);
-        }
-
-        // Xác thực lại mật khẩu gốc trong DB để đảm bảo chính chủ thực hiện nâng quyền Seller
-        if (!VerifyPasswordInternal(user, model.CurrentPassword, out _))
-        {
-            return (false, "Mật khẩu xác nhận không chính xác.", null, null);
+            return (false, errorMessage, null, null);
         }
 
         var normalizedFullName = RegisterSellerViewModel.NormalizeSpaces(model.FullName);
@@ -105,25 +103,8 @@ public class AuthService
         var swift = model.BankSwiftCode.Trim().ToUpperInvariant();
         var bankAccount = model.BankAccountNumber.Trim();
 
-        if (!string.Equals(normalizedFullName, normalizedHolder, StringComparison.Ordinal))
-        {
-            return (false, "Tên chủ tài khoản ngân hàng phải trùng khớp 100% với Họ và tên trên CCCD.", null, null);
-        }
-
-        var duplicateCccd = await _db.SellerVerifications
-            .AnyAsync(v => v.NationalIdNumber == cccd && v.UserId != userId);
-        if (duplicateCccd)
-        {
-            return (false, "Số CCCD này đã được sử dụng để đăng ký một gian hàng khác trên hệ thống.", null, null);
-        }
-
-        if (model.IdFrontImage == null || model.IdBackImage == null)
-        {
-            return (false, "Vui lòng tải lên đầy đủ ảnh CCCD mặt trước và mặt sau.", null, null);
-        }
-
-        var frontImageUrl = await SaveKycImageAsync(model.IdFrontImage, userId, "front");
-        var backImageUrl = await SaveKycImageAsync(model.IdBackImage, userId, "back");
+        var frontImageUrl = await SaveKycImageAsync(model.IdFrontImage!, userId, "front");
+        var backImageUrl = await SaveKycImageAsync(model.IdBackImage!, userId, "back");
 
         Store? activatedStore = null;
         var strategy = _db.Database.CreateExecutionStrategy();
@@ -267,5 +248,48 @@ public class AuthService
         {
             return false;
         }
+    }
+
+    private async Task<(bool Ok, string? ErrorMessage, User? User)> ValidateSellerEligibilityInternalAsync(
+        int userId,
+        RegisterSellerViewModel model)
+    {
+        var user = await _db.Users
+            .Include(u => u.Stores)
+            .Include(u => u.Addresses)
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (user == null || string.IsNullOrWhiteSpace(user.Password))
+        {
+            return (false, "Không tìm thấy thông tin tài khoản hợp lệ.", null);
+        }
+
+        if (!VerifyPasswordInternal(user, model.CurrentPassword, out _))
+        {
+            return (false, "Mật khẩu xác nhận không chính xác.", null);
+        }
+
+        var normalizedFullName = RegisterSellerViewModel.NormalizeSpaces(model.FullName);
+        var normalizedHolder = RegisterSellerViewModel.NormalizeSpaces(model.BankAccountHolderName);
+        var cccd = model.NationalIdNumber.Trim();
+
+        if (!string.Equals(normalizedFullName, normalizedHolder, StringComparison.Ordinal))
+        {
+            return (false, "Tên chủ tài khoản ngân hàng phải trùng khớp 100% với Họ và tên trên CCCD.", null);
+        }
+
+        var duplicateCccd = await _db.SellerVerifications
+            .AnyAsync(v => v.NationalIdNumber == cccd && v.UserId != userId);
+        if (duplicateCccd)
+        {
+            return (false, "Số CCCD này đã được sử dụng để đăng ký một gian hàng khác trên hệ thống.", null);
+        }
+
+        if (model.IdFrontImage == null || model.IdBackImage == null)
+        {
+            return (false, "Vui lòng tải lên đầy đủ ảnh CCCD mặt trước và mặt sau.", null);
+        }
+
+        return (true, null, user);
     }
 }

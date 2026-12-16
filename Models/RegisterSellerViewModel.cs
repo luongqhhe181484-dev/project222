@@ -74,10 +74,14 @@ public class RegisterSellerViewModel : IValidatableObject
     [Required(ErrorMessage = "Vui lòng chọn hoặc nhập Mã SWIFT/BIC ngân hàng.")]
     public string BankSwiftCode { get; set; } = string.Empty;
 
-    // 4. Xác nhận mật khẩu
+    // 4. Xác nhận mật khẩu & Mã OTP giả lập
     [Required(ErrorMessage = "Vui lòng nhập lại mật khẩu tài khoản hiện tại để xác nhận bảo mật.")]
     [DataType(DataType.Password)]
     public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Vui lòng nhập mã OTP 6 chữ số (bấm Gửi mã OTP để nhận mã giả lập).")]
+    [RegularExpression(@"^\d{6}$", ErrorMessage = "Mã OTP phải gồm đúng 6 chữ số.")]
+    public string OtpCode { get; set; } = string.Empty;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

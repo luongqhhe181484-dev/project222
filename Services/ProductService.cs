@@ -126,7 +126,7 @@ public class ProductService
         var now = DateTime.UtcNow;
         var expired = await _db.Products
             .Include(p => p.Inventories)
-            .Where(p => p.SellerId == sellerId
+            .Where(p => p.SellerId == sellerId 
                      && p.IsAuction != true
                      && p.ListingExpiresAt.HasValue
                      && p.ListingExpiresAt.Value < now

@@ -32,12 +32,12 @@ public class OrderService(
         select new OrderItemViewModel
         {
             OrderId = order.Id,
-            BuyerName = order.Buyer!.Username ?? "Khách",
+            BuyerName = order.Buyer == null ? "Khách" : order.Buyer.Username ?? "Khách",
             OrderDate = order.OrderDate,
             TotalPrice = mixed ? items.Sum(i => (i.Quantity ?? 0) * (i.UnitPrice ?? 0)) : order.TotalPrice,
-            Status = (mixed ? parcel!.Status ?? order.Status : order.Status) ?? Pending,
-            TrackingNumber = parcel!.TrackingNumber,
-            CancellationPending = parcel.CancellationStatus == "Requested",
+            Status = (mixed ? (parcel != null ? parcel.Status : null) ?? order.Status : order.Status) ?? Pending,
+            TrackingNumber = parcel != null ? parcel.TrackingNumber : null,
+            CancellationPending = parcel != null && parcel.CancellationStatus == "Requested",
             ReturnPending = order.ReturnRequests.Any(r => (r.SellerId == sellerId || (!mixed && r.SellerId == null))
                 && (r.Status == "Requested" || r.Status == "Approved" || r.Status == "InTransit")),
             ItemCount = items.Sum(i => i.Quantity ?? 0)

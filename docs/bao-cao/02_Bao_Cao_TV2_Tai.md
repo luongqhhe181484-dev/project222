@@ -10,7 +10,7 @@
 
 ## 1. Tóm Tắt Đóng Góp
 
-Phụ trách toàn bộ module **Product Management** — xương sống của nền tảng bán hàng. Implement 6 nghiệp vụ eBay thực tế ngoài CRUD cơ bản.
+Phụ trách toàn bộ module **Quản Lý Sản Phẩm** — xương sống của nền tảng bán hàng. Ngoài các chức năng cơ bản (thêm/sửa/xóa sản phẩm), đã implement thêm 6 nghiệp vụ nâng cao mô phỏng theo cách hoạt động thực tế của sàn eBay.
 
 ---
 
@@ -28,135 +28,196 @@ Phụ trách toàn bộ module **Product Management** — xương sống của n
 
 ## 3. Chi Tiết Nghiệp Vụ Đã Implement
 
-### 3.1 CRUD Sản Phẩm
+### 3.1 CRUD Sản Phẩm (Thêm / Sửa / Ẩn / Xóa)
 
-**Tạo sản phẩm** (`ProductService.CreateAsync`):
-- Validate tất cả trường trước khi lưu
-- Upload ảnh: validate MIME type (jpg/png/webp/gif), giới hạn 5MB/file
-- Tự tạo bản ghi `Inventory` với số lượng từ form
-- Gắn `listingExpiresAt = UtcNow + 30 ngày` (Good 'Til Canceled)
-- Block tạo nếu `ReservePrice ≤ StartPrice` (đấu giá)
-- Block tạo nếu `AutoAccept ≤ AutoDecline` (BestOffer)
+#### Tạo sản phẩm mới
 
-**Sửa sản phẩm** (`ProductService.UpdateAsync`):
-- Block sửa giá/loại khi đấu giá có active bids
-- Cho phép sửa shipping, return policy, ảnh, mô tả
-- Validate `AutoAccept > AutoDecline` nếu BestOffer
+Khi seller nhấn "Đăng sản phẩm", hệ thống sẽ kiểm tra nhiều điều kiện trước khi lưu:
 
-**Ẩn/Hiện** (`ToggleHideAsync`):
-- Block ẩn khi đấu giá đang có bids
-- Thêm prefix `[ẨN] ` vào Title (soft delete)
+- **Kiểm tra thông tin hợp lệ:** Tên, mô tả, giá, số lượng... đều phải điền đúng. Nếu thiếu hoặc sai định dạng thì hệ thống báo lỗi ngay, không cho lưu.
+- **Upload ảnh có kiểm soát:** Chỉ nhận file ảnh thật (jpg, png, webp, gif). Mỗi ảnh không được vượt quá 5MB để tránh ảnh rác hoặc file nguy hiểm.
+- **Tự động tạo tồn kho:** Khi sản phẩm được tạo, hệ thống tự mở một "kho hàng" tương ứng với số lượng seller nhập vào — seller không cần tạo thêm thủ công.
+- **Tự đặt ngày hết hạn tin đăng:** Mỗi sản phẩm sau khi đăng sẽ tự hết hạn sau **30 ngày** (theo chuẩn "Good 'Til Canceled" của eBay). Sau 30 ngày, nếu còn hàng, hệ thống tự gia hạn thêm.
+- **Chặn đấu giá lỗi logic:** Nếu seller đăng kiểu đấu giá (Auction) và đặt "Giá bảo lưu" (mức giá tối thiểu để bán) **thấp hơn hoặc bằng** giá khởi điểm → hệ thống chặn lại vì vô nghĩa.
+- **Chặn BestOffer lỗi logic:** Nếu seller dùng tính năng "Chấp nhận/Từ chối đề nghị giá tự động" mà đặt ngưỡng chấp nhận **thấp hơn hoặc bằng** ngưỡng từ chối → hệ thống chặn vì ngược chiều.
 
-**Xóa** (`DeleteAsync`):
-- Block xóa khi đấu giá đang có bids
+#### Sửa sản phẩm
 
-### 3.2 Nghiệp Vụ eBay
+- **Không được sửa giá khi đấu giá đang diễn ra:** Nếu đã có người đặt giá (bidder) thì không cho thay đổi giá hay loại sản phẩm nữa — để đảm bảo công bằng cho người mua.
+- **Vẫn được sửa các thông tin phụ:** Phí ship, chính sách đổi trả, ảnh, mô tả — những thứ không ảnh hưởng đến cuộc đấu giá.
+- **Vẫn kiểm tra logic BestOffer** nếu seller cập nhật ngưỡng giá tự động.
 
-#### NV1 — Anti-Off-eBay Policy
-```csharp
-// 6 pattern regex trong ProductService.CheckContentPolicy()
-(new Regex(@"\b0[3-9]\d{8}\b"),                    "số điện thoại"),
-(new Regex(@"\b(\+84|84)[3-9]\d{8}\b"),            "số điện thoại"),
-(new Regex(@"[a-zA-Z0-9._%+\-]+@[...]+\.[a-zA-Z]{2,}"), "địa chỉ email"),
-(new Regex(@"https?://|www\.", IgnoreCase),         "đường link URL"),
-(new Regex(@"\b(facebook|zalo|...)\b", IgnoreCase), "tên mạng xã hội"),
-(new Regex(@"(?<![...])@[a-zA-Z0-9_]{3,}"),        "@username"),
-```
-Áp dụng cho cả `Title` và `Description` khi tạo/sửa sản phẩm.
+#### Ẩn sản phẩm
 
-#### NV2 — Promoted Listings
-- Cột `adRate DECIMAL(5,2)` trong bảng Product
-- Form input: slider 0–20%
-- Hiển thị badge `"Promoted X%"` trong Product Index
-- Validation: `[Range(0, 20)]`
+Seller có thể ẩn sản phẩm để nó không hiện với người mua, nhưng:
+- **Không được ẩn khi đấu giá đang có người đặt giá** — sẽ gây mất công bằng.
+- Khi ẩn, tên sản phẩm sẽ được thêm prefix `[ẨN]` ở đầu để dễ nhận ra trong danh sách quản lý.
 
-#### NV3 — Shipping
-- 3 loại: `FreeShipping` / `FlatRate` / `LocalPickup`
-- `ShippingCost` chỉ hiển thị khi chọn FlatRate
-- Required validation trên cả Create và Edit form
+#### Xóa sản phẩm
 
-#### NV4 — Immediate Payment (tích hợp với TV4)
-- Cột `requireImmediatePayment BIT`
-- Toggle checkbox trên form (mặc định = true)
-- Khi `requireImmediatePayment = false` → `OrderService` tạo đơn với status `AwaitingPayment`
-- Tích hợp trực tiếp vào `OrderFulfillment.cs` của TV4
+Tương tự, **không được xóa sản phẩm đang có đấu giá** để bảo vệ người mua đã đặt giá.
 
-#### NV5 — Listing Duration / Good 'Til Canceled
-- Cột `listingExpiresAt DATETIME`
-- Khi tạo BuyItNow/BestOffer: `listingExpiresAt = UtcNow + 30 ngày`
-- `AutoRenewGoodTilCanceledAsync`: gia hạn tự động khi còn hàng và sắp hết hạn (≤ 2 ngày)
-- Tab **"Đã kết thúc"** trong Product Index
-- Action **Relist**: sao chép sản phẩm cũ, đặt `listingExpiresAt` mới
+---
 
-#### NV6 — QuantitySold
-```csharp
-// Tính số lượng đã bán từ OrderItems
-var soldMap = await _db.OrderItems
-    .Where(oi => productIds.Contains(oi.ProductId ?? 0))
-    .GroupBy(oi => oi.ProductId!.Value)
-    .Select(g => new { g.Key, Sold = g.Sum(oi => oi.Quantity ?? 0) })
-    .ToDictionaryAsync(g => g.Key, g => g.Sold);
-```
-Hiển thị `"X đã bán"` cạnh tên sản phẩm.
+### 3.2 Nghiệp Vụ eBay (6 tính năng nâng cao)
 
-### 3.3 BestOffer (AutoAccept / AutoDecline)
-- `BestOfferService.ProcessAutoDecisionAsync()`:
-  - Tự động accept nếu `offer ≥ autoAcceptPercent% * price`
-  - Tự động decline nếu `offer < minOfferPercent% * price`
-- Seller có thể accept/decline thủ công tại `Views/BestOffer/Index.cshtml`
+#### NV1 — Chống liên lạc ngoài sàn (Anti-Off-eBay Policy)
 
-### 3.4 Auction (Đấu Giá)
-- `AuctionService` với Proxy Bidding: hệ thống tự đặt giá tăng đến mức tối đa của buyer
-- Shill Bidding Prevention: seller không được đặt giá cho SP của mình
-- Bid Increment tối thiểu để tránh tăng thêm 1₫
-- Duration dropdown: 1/3/5/7/10 ngày
+**Vấn đề:** Một số seller cố tình để lại số điện thoại, email, Zalo... trong tiêu đề hoặc mô tả sản phẩm để dẫn khách ra ngoài sàn giao dịch, bỏ qua hệ thống.
 
-### 3.5 Rate Limiting (chống spam tạo SP)
-```csharp
-// Program.cs — policy "create-product"
-options.AddPolicy("create-product", httpContext => {
-    return RateLimitPartition.GetFixedWindowLimiter(sellerKey, _ => new {
-        PermitLimit = 5,     // 5 lần tạo SP trong 1 phút
-        Window = TimeSpan.FromMinutes(1)
-    });
-});
-// ProductController.cs
-[EnableRateLimiting("create-product")]
-public async Task<IActionResult> Create(...)
-```
+**Giải pháp:** Mỗi khi seller tạo hoặc sửa sản phẩm, hệ thống tự động quét nội dung để tìm:
+
+| Loại thông tin bị chặn | Ví dụ |
+|------------------------|-------|
+| Số điện thoại Việt Nam | `0912345678`, `+84912345678` |
+| Địa chỉ email | `abc@gmail.com` |
+| Đường link website | `http://...`, `www....` |
+| Tên mạng xã hội | `facebook`, `zalo`, `telegram`, `tiktok`... |
+| Tên tài khoản mạng xã hội | `@username` |
+
+Nếu tìm thấy bất kỳ thứ nào trong danh sách trên → báo lỗi rõ ràng, không cho đăng.
+
+---
+
+#### NV2 — Quảng cáo sản phẩm (Promoted Listings)
+
+**Vấn đề:** Seller muốn sản phẩm của mình được ưu tiên hiển thị hơn so với các seller khác.
+
+**Giải pháp:** Seller có thể chọn "tỉ lệ quảng cáo" từ **0% đến 20%** (kéo thanh trượt). Đây là % phí quảng cáo thêm vào khi bán được hàng.
+
+- Sản phẩm có quảng cáo sẽ hiển thị badge **"Promoted X%"** màu cam trong danh sách.
+- Hệ thống chặn nếu nhập ngoài khoảng 0–20.
+
+---
+
+#### NV3 — Phương thức vận chuyển (Shipping)
+
+Seller phải chọn **một trong ba** cách giao hàng:
+
+| Lựa chọn | Ý nghĩa |
+|----------|---------|
+| **Miễn phí ship** | Người mua không trả phí giao hàng |
+| **Phí cố định** | Người mua trả thêm một mức phí ship do seller tự đặt |
+| **Nhận tại chỗ** | Người mua tự đến lấy, không giao hàng |
+
+- Nếu chọn "Phí cố định" thì ô nhập số tiền ship mới hiện ra.
+- Bắt buộc phải chọn một trong ba — không được để trống.
+
+---
+
+#### NV4 — Yêu cầu thanh toán ngay (Immediate Payment)
+
+**Vấn đề:** Một số người mua nhấn "Mua ngay" nhưng không thanh toán ngay → đơn hàng bị treo.
+
+**Giải pháp:** Seller có thể bật/tắt tùy chọn **"Yêu cầu thanh toán ngay"** trên form sản phẩm (mặc định: **bật**).
+
+- **Nếu bật:** Người mua nhấn mua → phải thanh toán ngay → đơn hàng được xác nhận tức thì.
+- **Nếu tắt:** Người mua nhấn mua → đơn hàng ở trạng thái **"Chờ thanh toán"** cho đến khi họ trả tiền sau.
+
+Tính năng này được tích hợp trực tiếp với module Đơn hàng (TV4) để xử lý tự động.
+
+---
+
+#### NV5 — Thời hạn tin đăng & Gia hạn tự động (Good 'Til Canceled)
+
+**Vấn đề:** Tin đăng sản phẩm cần có ngày hết hạn, không tồn tại mãi mãi. eBay dùng chu kỳ **30 ngày**.
+
+**Giải pháp đã implement:**
+
+1. **Đặt ngày hết hạn tự động:** Mỗi sản phẩm khi tạo xong → tự gắn ngày hết hạn = ngày tạo + 30 ngày.
+
+2. **Gia hạn tự động:** Mỗi khi seller mở trang danh sách sản phẩm, hệ thống ngầm kiểm tra:
+   - Nếu sản phẩm còn **≤ 2 ngày** là hết hạn **VÀ** còn hàng → tự động gia hạn thêm 30 ngày mà không cần seller làm gì.
+   - Nếu hết hàng thì không gia hạn, để tin tự hết.
+
+3. **Tab "Đã kết thúc":** Seller có thể xem lại các sản phẩm đã hết hạn trong một tab riêng.
+
+4. **Đăng lại (Relist):** Với sản phẩm đã hết hạn, seller có thể nhấn **"Đăng lại"** — hệ thống tự sao chép thông tin cũ và tạo tin đăng mới với ngày hết hạn 30 ngày tiếp theo.
+
+---
+
+#### NV6 — Hiển thị số lượng đã bán (QuantitySold)
+
+**Vấn đề:** Người mua muốn biết sản phẩm có được ưa chuộng không.
+
+**Giải pháp:** Hệ thống đếm tổng số lượng đã bán của mỗi sản phẩm bằng cách tổng hợp dữ liệu từ bảng đơn hàng. Kết quả hiển thị ngay dưới tên sản phẩm: **"X đã bán"**.
+
+> *Ví dụ: "Áo thun basic — 47 đã bán"*
+
+---
+
+### 3.3 BestOffer — Cho phép thương lượng giá
+
+**Mô tả nghiệp vụ:** Thay vì giá cố định, seller có thể cho phép người mua **đề xuất giá** của họ. Seller có thể xử lý thủ công hoặc để hệ thống tự quyết định:
+
+- **Tự động chấp nhận:** Nếu giá người mua đề xuất **≥ X% giá bán** (do seller đặt) → hệ thống tự accept ngay.
+- **Tự động từ chối:** Nếu giá đề xuất **< Y% giá bán** (do seller đặt) → hệ thống tự reject ngay.
+- **Vùng xám ở giữa:** Nếu giá nằm giữa Y và X → chờ seller xem xét thủ công tại trang "Quản lý đề nghị giá".
+
+> *Ví dụ: Sản phẩm 1.000.000₫. Seller đặt auto-accept = 90%, auto-decline = 70%.*
+> - Khách đề xuất 950.000₫ (95%) → Tự động ACCEPT.
+> - Khách đề xuất 650.000₫ (65%) → Tự động REJECT.
+> - Khách đề xuất 800.000₫ (80%) → Chờ seller duyệt tay.
+
+---
+
+### 3.4 Auction — Đấu giá
+
+**Mô tả nghiệp vụ:** Người mua cạnh tranh nhau đặt giá. Ai trả cao nhất khi hết thời gian thì mua được.
+
+**Các tính năng bảo vệ đã implement:**
+
+| Tính năng | Giải thích |
+|-----------|-----------|
+| **Proxy Bidding** | Người mua chỉ cần nhập mức giá tối đa họ muốn trả. Hệ thống tự đặt giá tăng dần thay mặt họ, không để lộ mức tối đa, cho đến khi thắng hoặc vượt quá giới hạn. |
+| **Chặn Shill Bidding** | Seller **không được** đặt giá cho chính sản phẩm của mình để "thổi giá" ảo. Hệ thống kiểm tra và chặn ngay. |
+| **Bid Increment tối thiểu** | Mỗi lần đặt giá phải tăng thêm một mức tối thiểu (không phải chỉ 1₫) để cuộc đấu giá có ý nghĩa. |
+| **Thời gian linh hoạt** | Seller chọn kéo dài bao lâu: 1 / 3 / 5 / 7 / 10 ngày. |
+
+---
+
+### 3.5 Rate Limiting — Chống spam tạo sản phẩm
+
+**Vấn đề:** Bot hoặc người dùng xấu có thể tạo hàng trăm sản phẩm trong vài giây để làm rác hệ thống.
+
+**Giải pháp:** Mỗi seller chỉ được tạo tối đa **5 sản phẩm trong 1 phút**. Nếu vượt quá → hệ thống tự động chặn và trả về lỗi, không cần can thiệp thủ công.
 
 ---
 
 ## 4. Vấn Đề Kỹ Thuật Đáng Chú Ý
 
-### Thread Safety khi ghi log
-Dùng `SemaphoreSlim(1, 1)` trong `Program.cs` để đảm bảo ghi log file an toàn khi nhiều request đồng thời.
+### Xử lý nhiều người dùng cùng lúc (Thread Safety)
 
-### IDbContextFactory thay vì DbContext trực tiếp
-`ProductService` nhận `CloneEbayDbContext` qua DI (Scoped). Tránh race condition trong async operations.
+Khi nhiều seller dùng hệ thống cùng một lúc và cùng ghi log vào một file, có thể xảy ra xung đột dữ liệu. Giải pháp: dùng "khóa" (SemaphoreSlim) để đảm bảo chỉ một request được ghi vào file tại một thời điểm, các request khác xếp hàng chờ.
 
-### Auto-actions khi load danh sách
-Mỗi lần seller vào trang Product Index, service tự động:
-1. `AutoPublishScheduledAsync` — đăng bán những SP đã đến giờ
-2. `AutoHideOutOfStockAsync` — ẩn SP hết hàng
-3. `AutoRenewGoodTilCanceledAsync` — gia hạn tin sắp hết hạn
+### Kết nối database an toàn
+
+Thay vì dùng chung một kết nối database cho tất cả mọi thứ (dễ gây lỗi khi nhiều tác vụ chạy song song), mỗi thao tác quan trọng mở kết nối riêng, dùng xong thì đóng. Đây là cách tiếp cận an toàn hơn khi hệ thống có nhiều người dùng.
+
+### Tự động hóa khi mở trang danh sách
+
+Mỗi lần seller truy cập trang "Sản phẩm của tôi", hệ thống ngầm chạy 3 việc tự động:
+
+1. **Đăng sản phẩm đã lên lịch** — Những SP seller đã đặt giờ đăng trước đó sẽ tự công khai.
+2. **Ẩn sản phẩm hết hàng** — SP nào tồn kho về 0 sẽ tự động ẩn, không cần seller làm thủ công.
+3. **Gia hạn tin sắp hết hạn** — SP còn ≤ 2 ngày là hết hạn và còn hàng sẽ tự gia hạn thêm 30 ngày.
 
 ---
 
 ## 5. Bug Đã Fix
 
-| Bug | Mô tả | Fix |
-|-----|-------|-----|
-| Title StringLength | Model `[StringLength(255)]` không khớp ViewModel `[StringLength(80)]` | Đổi Model thành 80, ALTER TABLE DB |
+| Bug | Vấn đề | Cách fix |
+|-----|--------|----------|
+| Lỗi độ dài tiêu đề sản phẩm | Code quy định tiêu đề tối đa 255 ký tự, nhưng form chỉ cho nhập 80 ký tự — không đồng bộ dẫn đến lỗi. | Đổi lại cả code lẫn cơ sở dữ liệu về đúng 80 ký tự như eBay quy định. |
 
 ---
 
 ## 6. Hướng Phát Triển Tiếp Theo
 
-- [ ] Thêm multi-currency (USD/VND)
-- [ ] Tích hợp AI suggest giá dựa trên lịch sử bán
-- [ ] Bulk listing (đăng nhiều SP cùng lúc từ CSV)
-- [ ] SignalR real-time bid updates cho Auction
+- [ ] Hỗ trợ nhiều loại tiền tệ (USD / VND)
+- [ ] AI gợi ý giá dựa trên lịch sử bán hàng
+- [ ] Đăng nhiều sản phẩm cùng lúc từ file CSV
+- [ ] Cập nhật đấu giá theo thời gian thực (không cần F5 trang)
 
 ---
 
